@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Heavy RL artifacts (keep results/ CSV/JSON logs tracked in git)
+checkpoints/
+*.pt
+*.pth
+*.mp4
+*.gif
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
+
+# LaTeX build artifacts
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
