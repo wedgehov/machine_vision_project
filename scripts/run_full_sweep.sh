@@ -8,7 +8,10 @@ set -euo pipefail
 MAX_PARALLEL="${MAX_PARALLEL:-4}"
 N_ACTORS="${N_ACTORS:-32}"
 STEPS="${STEPS:-2000000}"
-SEEDS=(0 1 2)
+# Optional subsets, e.g. SCENARIOS="my_way_home" AGENTS="lstm" SEEDS="0 1 2"
+read -r -a SCENARIOS <<< "${SCENARIOS:-deadly_corridor my_way_home}"
+read -r -a AGENTS <<< "${AGENTS:-stack4 lstm}"
+read -r -a SEEDS <<< "${SEEDS:-0 1 2}"
 
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
@@ -49,8 +52,8 @@ pids=()
 names=()
 failed=0
 
-for SCENARIO in deadly_corridor my_way_home; do
-  for AGENT in stack4 lstm; do
+for SCENARIO in "${SCENARIOS[@]}"; do
+  for AGENT in "${AGENTS[@]}"; do
     for SEED in "${SEEDS[@]}"; do
       if [ -f "results/${SCENARIO}/${AGENT}/seed_${SEED}/eval.json" ]; then
         echo "[$(date +%H:%M:%S)] SKIP  ${SCENARIO} | ${AGENT} | seed=${SEED} (already evaluated)"
