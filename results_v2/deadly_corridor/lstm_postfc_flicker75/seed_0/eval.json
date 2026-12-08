@@ -1,0 +1,261 @@
+{
+  "checkpoint": "checkpoints_v2/deadly_corridor/lstm_postfc_flicker75/seed_0/final.pt",
+  "scenario": "deadly_corridor",
+  "agent": "lstm",
+  "seed": 0,
+  "episodes": 30,
+  "deterministic": false,
+  "flicker_prob": 0.75,
+  "mean_reward": 615.7199406941731,
+  "median_reward": 677.1471176147461,
+  "std_reward": 221.80457919654702,
+  "min_reward": 39.882904052734375,
+  "max_reward": 1086.3410186767578,
+  "mean_raw_reward": 393.1199406941732,
+  "mean_length": 49.833333333333336,
+  "mean_progress": 484.28446807861326,
+  "mean_kills": 1.8666666666666667,
+  "success_rate": 0.0,
+  "per_episode": [
+    {
+      "reward": 636.149169921875,
+      "raw_reward": 396.149169921875,
+      "length": 54,
+      "progress": 493.30555725097656,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 713.2161407470703,
+      "raw_reward": 451.2161407470703,
+      "length": 57,
+      "progress": 546.1548004150391,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 654.5112152099609,
+      "raw_reward": 404.51121520996094,
+      "length": 54,
+      "progress": 496.4239196777344,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 600.2575836181641,
+      "raw_reward": 356.25758361816406,
+      "length": 49,
+      "progress": 445.9068603515625,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 52.051788330078125,
+      "raw_reward": 22.051788330078125,
+      "length": 21,
+      "progress": 109.75065612792969,
+      "kills": 1.0,
+      "success": 0.0
+    },
+    {
+      "reward": 39.882904052734375,
+      "raw_reward": 3.882904052734375,
+      "length": 23,
+      "progress": 100.66111755371094,
+      "kills": 1.0,
+      "success": 0.0
+    },
+    {
+      "reward": 671.1664581298828,
+      "raw_reward": 403.1664581298828,
+      "length": 49,
+      "progress": 495.5341033935547,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 260.3475646972656,
+      "raw_reward": 224.34756469726562,
+      "length": 37,
+      "progress": 319.4978790283203,
+      "kills": 1.0,
+      "success": 0.0
+    },
+    {
+      "reward": 704.7856140136719,
+      "raw_reward": 428.7856140136719,
+      "length": 56,
+      "progress": 525.7509307861328,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 757.6368255615234,
+      "raw_reward": 491.63682556152344,
+      "length": 56,
+      "progress": 585.7639312744141,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 745.5976257324219,
+      "raw_reward": 475.5976257324219,
+      "length": 50,
+      "progress": 569.2258453369141,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 680.6801910400391,
+      "raw_reward": 430.68019104003906,
+      "length": 55,
+      "progress": 523.8941192626953,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 808.7555389404297,
+      "raw_reward": 558.7555389404297,
+      "length": 52,
+      "progress": 640.9351501464844,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 239.48934936523438,
+      "raw_reward": 215.48934936523438,
+      "length": 37,
+      "progress": 301.7431640625,
+      "kills": 1.0,
+      "success": 0.0
+    },
+    {
+      "reward": 258.3243865966797,
+      "raw_reward": 194.3243865966797,
+      "length": 36,
+      "progress": 280.4643096923828,
+      "kills": 1.0,
+      "success": 0.0
+    },
+    {
+      "reward": 561.0983428955078,
+      "raw_reward": 315.0983428955078,
+      "length": 44,
+      "progress": 403.32994079589844,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 1086.3410186767578,
+      "raw_reward": 642.3410186767578,
+      "length": 62,
+      "progress": 726.8482513427734,
+      "kills": 3.0,
+      "success": 0.0
+    },
+    {
+      "reward": 714.3656768798828,
+      "raw_reward": 464.3656768798828,
+      "length": 54,
+      "progress": 554.1555786132812,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 656.7770080566406,
+      "raw_reward": 412.7770080566406,
+      "length": 54,
+      "progress": 506.17723083496094,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 659.6171264648438,
+      "raw_reward": 423.61712646484375,
+      "length": 51,
+      "progress": 515.5360260009766,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 687.9528503417969,
+      "raw_reward": 443.9528503417969,
+      "length": 52,
+      "progress": 538.4217834472656,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 614.8363952636719,
+      "raw_reward": 390.8363952636719,
+      "length": 45,
+      "progress": 475.8173828125,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 691.7375946044922,
+      "raw_reward": 455.7375946044922,
+      "length": 59,
+      "progress": 549.135986328125,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 776.9930419921875,
+      "raw_reward": 524.9930419921875,
+      "length": 69,
+      "progress": 607.6308135986328,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 706.0507049560547,
+      "raw_reward": 472.0507049560547,
+      "length": 52,
+      "progress": 561.0684356689453,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 622.0198822021484,
+      "raw_reward": 358.01988220214844,
+      "length": 55,
+      "progress": 445.48158264160156,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 767.154296875,
+      "raw_reward": 507.154296875,
+      "length": 53,
+      "progress": 598.86474609375,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 694.8287353515625,
+      "raw_reward": 450.8287353515625,
+      "length": 57,
+      "progress": 548.3455200195312,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 673.6140441894531,
+      "raw_reward": 409.6140441894531,
+      "length": 52,
+      "progress": 506.6732482910156,
+      "kills": 2.0,
+      "success": 0.0
+    },
+    {
+      "reward": 735.3591461181641,
+      "raw_reward": 465.35914611816406,
+      "length": 50,
+      "progress": 556.0351715087891,
+      "kills": 2.0,
+      "success": 0.0
+    }
+  ]
+}

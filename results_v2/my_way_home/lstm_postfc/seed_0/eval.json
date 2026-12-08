@@ -1,0 +1,261 @@
+{
+  "checkpoint": "checkpoints_v2/my_way_home/lstm_postfc/seed_0/final.pt",
+  "scenario": "my_way_home",
+  "agent": "lstm",
+  "seed": 0,
+  "episodes": 30,
+  "deterministic": false,
+  "flicker_prob": 0.0,
+  "mean_reward": 0.5252866666666659,
+  "median_reward": 0.9452500000000001,
+  "std_reward": 0.5610642777990978,
+  "min_reward": -0.2100000000000019,
+  "max_reward": 0.9926,
+  "mean_raw_reward": 0.5252866666666659,
+  "mean_length": 270.3333333333333,
+  "mean_progress": 0.0,
+  "mean_kills": 0.0,
+  "success_rate": 0.6333333333333333,
+  "per_episode": [
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": 0.9581000000000001,
+      "raw_reward": 0.9581000000000001,
+      "length": 105,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9711000000000001,
+      "raw_reward": 0.9711000000000001,
+      "length": 73,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": 0.9361000000000002,
+      "raw_reward": 0.9361000000000002,
+      "length": 160,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.7934999999999983,
+      "raw_reward": 0.7934999999999983,
+      "length": 517,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9608000000000001,
+      "raw_reward": 0.9608000000000001,
+      "length": 98,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9600000000000001,
+      "raw_reward": 0.9600000000000001,
+      "length": 100,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9926,
+      "raw_reward": 0.9926,
+      "length": 19,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": 0.9724,
+      "raw_reward": 0.9724,
+      "length": 69,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": 0.9881000000000001,
+      "raw_reward": 0.9881000000000001,
+      "length": 30,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9544000000000001,
+      "raw_reward": 0.9544000000000001,
+      "length": 114,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9858,
+      "raw_reward": 0.9858,
+      "length": 36,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9916,
+      "raw_reward": 0.9916,
+      "length": 21,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9865,
+      "raw_reward": 0.9865,
+      "length": 34,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9702,
+      "raw_reward": 0.9702,
+      "length": 75,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9741,
+      "raw_reward": 0.9741,
+      "length": 65,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": 0.821099999999999,
+      "raw_reward": 0.821099999999999,
+      "length": 448,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9106000000000003,
+      "raw_reward": 0.9106000000000003,
+      "length": 224,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": 0.9767,
+      "raw_reward": 0.9767,
+      "length": 59,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": -0.2100000000000019,
+      "raw_reward": -0.2100000000000019,
+      "length": 525,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 0.0
+    },
+    {
+      "reward": 0.9649,
+      "raw_reward": 0.9649,
+      "length": 88,
+      "progress": 0.0,
+      "kills": 0.0,
+      "success": 1.0
+    }
+  ]
+}
