@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # 1-seed pilot across both scenarios and both agents.
-# On AWS g6e.8xlarge (32 vCPUs, 1x L40S 48GB), MAX_PARALLEL=4 runs all 4 jobs concurrently (~15-25 min).
+# Optional quick check before a full sweep (not used for the results in the report).
+# MAX_PARALLEL=4 runs all 4 jobs at once on one GPU; this needs roughly 16+ CPU cores.
 # Override for smaller instances, e.g.: MAX_PARALLEL=2 bash scripts/run_pilot.sh
 MAX_PARALLEL="${MAX_PARALLEL:-4}"
 N_ACTORS="${N_ACTORS:-32}"

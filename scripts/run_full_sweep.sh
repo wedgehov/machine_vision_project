@@ -4,7 +4,8 @@ set -euo pipefail
 # Full 3-seed comparison: 2 scenarios x 2 agents x 3 seeds = 12 runs + 30-ep eval each.
 # Automatically skips any run that already has results/<scenario>/<agent>/seed_<seed>/eval.json
 # (so after the pilot completes seed 0, this runs only the remaining 8 runs).
-# On AWS g6e.8xlarge (32 vCPUs, 1x L40S 48GB), MAX_PARALLEL=4 finishes the remaining 8 runs in ~35-50 min.
+# For the report, one RunPod pod (1 GPU, 16+ vCPUs) ran the 3 seeds of one agent and condition
+# with MAX_PARALLEL=3; a 2M-step run takes about 25-75 minutes depending on agent and GPU.
 MAX_PARALLEL="${MAX_PARALLEL:-4}"
 N_ACTORS="${N_ACTORS:-32}"
 STEPS="${STEPS:-2000000}"
@@ -95,4 +96,4 @@ if [ "${failed}" -ne 0 ]; then
 fi
 
 python -m src.plot --results-dir "${RESULTS_DIR}" || true
-echo "=== Full sweep complete! Commit & push results/ before terminating the EC2 instance. ==="
+echo "=== Full sweep complete! Copy ${RESULTS_DIR}/ (and any checkpoints you need) off the pod before terminating it. ==="
