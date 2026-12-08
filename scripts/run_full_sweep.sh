@@ -12,6 +12,13 @@ STEPS="${STEPS:-2000000}"
 read -r -a SCENARIOS <<< "${SCENARIOS:-deadly_corridor my_way_home}"
 read -r -a AGENTS <<< "${AGENTS:-stack4 lstm}"
 read -r -a SEEDS <<< "${SEEDS:-0 1 2}"
+# Optional experiment variants:
+#   RUN_SUFFIX="_flicker50" EXTRA_TRAIN_ARGS="--flicker-prob 0.5"  -> results/<scenario>/<agent>_flicker50/seed_<k>
+#   RESULTS_DIR / CHECKPOINTS_DIR select separate output roots (e.g. results_v2).
+RUN_SUFFIX="${RUN_SUFFIX:-}"
+EXTRA_TRAIN_ARGS="${EXTRA_TRAIN_ARGS:-}"
+RESULTS_DIR="${RESULTS_DIR:-results}"
+CHECKPOINTS_DIR="${CHECKPOINTS_DIR:-checkpoints}"
 
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
@@ -24,7 +31,8 @@ run_one() {
   local scenario="$1"
   local agent="$2"
   local seed="$3"
-  local logfile="logs/sweep_${scenario}_${agent}_seed${seed}.log"
+  local tag="${agent}${RUN_SUFFIX}"
+  local logfile="logs/sweep_${scenario}_${tag}_seed${seed}.log"
 
   echo "[$(date +%H:%M:%S)] START ${scenario} | ${agent} | seed=${seed} (log: ${logfile})"
   {
@@ -33,7 +41,11 @@ run_one() {
       --agent "${agent}" \
       --seed "${seed}" \
       --n-actors "${N_ACTORS}" \
-      --total-steps "${STEPS}"
+      --total-steps "${STEPS}" \
+      --run-name "${tag}" \
+      --results-dir "${RESULTS_DIR}" \
+      --checkpoints-dir "${CHECKPOINTS_DIR}" \
+      ${EXTRA_TRAIN_ARGS}
 
     local save_media_flag=""
     if [ "${seed}" -eq 0 ]; then
@@ -41,7 +53,7 @@ run_one() {
     fi
 
     python -m src.eval \
-      --checkpoint "checkpoints/${scenario}/${agent}/seed_${seed}/final.pt" \
+      --checkpoint "${CHECKPOINTS_DIR}/${scenario}/${tag}/seed_${seed}/final.pt" \
       --episodes 30 \
       ${save_media_flag}
   } > "${logfile}" 2>&1
@@ -55,7 +67,7 @@ failed=0
 for SCENARIO in "${SCENARIOS[@]}"; do
   for AGENT in "${AGENTS[@]}"; do
     for SEED in "${SEEDS[@]}"; do
-      if [ -f "results/${SCENARIO}/${AGENT}/seed_${SEED}/eval.json" ]; then
+      if [ -f "${RESULTS_DIR}/${SCENARIO}/${AGENT}${RUN_SUFFIX}/seed_${SEED}/eval.json" ]; then
         echo "[$(date +%H:%M:%S)] SKIP  ${SCENARIO} | ${AGENT} | seed=${SEED} (already evaluated)"
         continue
       fi
@@ -82,5 +94,5 @@ if [ "${failed}" -ne 0 ]; then
   exit 1
 fi
 
-python -m src.plot
+python -m src.plot --results-dir "${RESULTS_DIR}" || true
 echo "=== Full sweep complete! Commit & push results/ before terminating the EC2 instance. ==="
