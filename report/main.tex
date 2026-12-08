@@ -30,13 +30,10 @@
 
 \pagestyle{plain}
 
-% Placeholder marker for text that depends on the experiment results
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-
 \title{Memory or Frame Stacking? Recurrent versus Frame-Stacked PPO Agents for Vision-Based Control in ViZDoom}
 
 \author{
-    \IEEEauthorblockN{Candidate no. \todo{WiseFlow candidate number}}
+    \IEEEauthorblockN{Candidate no. 37}
 }
 
 \begin{document}
@@ -44,51 +41,51 @@
 \maketitle
 
 \begin{abstract}
-    Deep reinforcement learning agents that act from raw pixels must infer the state of the world from what they see. The most common way to give a convolutional policy a sense of motion is to stack the last few frames, but such a fixed window cannot remember anything older than a fraction of a second. In this report we compare two otherwise identical Proximal Policy Optimization (PPO) agents in the 3D first-person environment ViZDoom: a convolutional network that receives the last four RGB frames (\emph{Stack4}), and a convolutional network that receives a single frame and integrates information over time with an LSTM (\emph{LSTM}). Both agents are evaluated in a reactive combat scenario (\texttt{deadly\_corridor}) and in a maze navigation scenario with partial observability (\texttt{my\_way\_home}), with three random seeds per condition (12 training runs of 2M steps each). \todo{One to two sentences with the main quantitative result, e.g.\ success rates and returns for each agent and scenario.}
+    An agent that acts from camera images has to work out what is going on from what it sees, and a single image is often not enough. The usual fix is to stack the last few frames, but a stack can only remember a fraction of a second. In this report we compare two PPO agents in the first-person environment ViZDoom that differ only in how they handle time: one receives the last four RGB frames (\emph{Stack4}), the other receives one frame and has an LSTM (\emph{LSTM}). We test them in a combat scenario (\texttt{deadly\_corridor}), in the same scenario where 50\% or 75\% of the frames are blacked out, and in a maze (\texttt{my\_way\_home}), with three seeds per condition and 2M steps per run (48 runs in total, including a preliminary round and an alternative LSTM layout). We expected the LSTM to help when the agent sees less. It did not. Both agents solved the maze in 100\% of the evaluation episodes, and in the corridor they were about equal without flicker (success rate 0.50 for Stack4 and 0.37 for LSTM). With flicker, Stack4 still got through the corridor (0.39 and 0.22) while the LSTM never did. An ablation where the LSTM state is erased at every step shows that the maze agent hardly needs its memory, and that the LSTM does use its memory under flicker but does not learn a good enough policy in 2M steps. We also found that about one in three corridor runs gets stuck in a poor strategy regardless of agent.
 \end{abstract}
 
 \begin{IEEEkeywords}
-    Deep reinforcement learning, PPO, recurrent neural networks, LSTM, partial observability, ViZDoom, convolutional neural networks
+    Deep reinforcement learning, PPO, LSTM, frame stacking, partial observability, ViZDoom, convolutional neural networks
 \end{IEEEkeywords}
 
 
 \section{Introduction}
-Learning to act directly from images is one of the central problems where machine vision and reinforcement learning (RL) meet. Since the Deep Q-Network (DQN) learned to play Atari games from pixels~\cite{mnih2013playing, mnih2015human}, convolutional neural networks (CNNs) have become the standard way of turning raw frames into a representation that an RL agent can act on. A single image is, however, rarely a complete description of the situation: it does not show in which direction an enemy is moving, and in a first-person 3D environment it does not show what is behind the agent or which rooms it has already visited. The agent is therefore acting in a \emph{partially observable} environment~\cite{kaelbling1998planning}.
+Learning to act directly from images is one of the places where machine vision and reinforcement learning (RL) meet. Since the Deep Q-Network (DQN) learned to play Atari games from pixels~\cite{mnih2015human}, convolutional neural networks (CNNs) have been the standard way of turning raw frames into something an RL agent can act on. A single image is, however, rarely a complete description of the situation. It does not show which way an enemy is moving, and in a first-person 3D game it does not show what is behind the agent or where it has already been. The agent only observes part of the state.
 
-The standard engineering answer, introduced with DQN, is \emph{frame stacking}: the network input is the concatenation of the last $k=4$ frames, which is enough to recover velocities and short-term motion~\cite{mnih2015human}. A frame stack is a fixed, short memory. An alternative is to give the agent a learned memory, for example by placing a Long Short-Term Memory (LSTM) layer~\cite{hochreiter1997long} after the CNN, so that the agent can integrate an arbitrary long history into its hidden state~\cite{hausknecht2015deep, mnih2016asynchronous}. Recurrent agents are, however, more complicated to train: the hidden state must be stored and reset correctly at episode boundaries, and the gradient must be propagated through time over sequences of experience~\cite{huang2022cleanrl}.
+The standard engineering answer, introduced with DQN, is \emph{frame stacking}: the input to the network is the last four frames, which is enough to see short-term motion~\cite{mnih2015human}. A frame stack is a fixed and short memory. The alternative is to give the agent a memory that it learns to use itself, by placing a Long Short-Term Memory (LSTM) layer~\cite{hochreiter1997long} after the CNN~\cite{hausknecht2015deep, mnih2016asynchronous}. In principle this lets the agent remember things for much longer. The price is that recurrent agents are more complicated to train: the hidden state has to be stored and reset correctly, and the gradient has to be propagated back through time.
 
-ViZDoom~\cite{kempka2016vizdoom} is a research platform based on the first-person shooter Doom that is well suited for studying this trade-off, since its scenarios range from purely reactive combat to navigation in mazes where the goal is out of sight. In this project we train two otherwise identical PPO~\cite{schulman2017proximal} agents that differ only in how they represent time, and we address the following research questions:
+ViZDoom~\cite{kempka2016vizdoom} is a research platform built on the first-person shooter Doom. It is a good place to study this trade-off, because it has scenarios that are purely about reacting and scenarios where the goal is out of sight. In this project we train two PPO~\cite{schulman2017proximal} agents that are identical except for how they represent time, and ask two questions:
 
 \begin{itemize}
-    \item \textbf{RQ1:} In a reactive scenario where the current view contains most of the relevant information (\texttt{deadly\_corridor}), does replacing a 4-frame stack with a single frame and an LSTM change the final performance or the sample efficiency of a PPO agent?
-    \item \textbf{RQ2:} In a navigation scenario with strong partial observability (\texttt{my\_way\_home}), does the LSTM agent reach the goal more often and more efficiently than the frame-stacked agent?
+    \item \textbf{RQ1:} In a reactive scenario where the current view shows most of what matters (\texttt{deadly\_corridor}), does it make a difference to the final performance or the learning speed whether the agent uses a 4-frame stack or a single frame and an LSTM?
+    \item \textbf{RQ2:} When the agent sees less of the state, does the LSTM agent do better than the frame-stacked agent? We test this in two ways: in a maze where the goal is usually out of sight (\texttt{my\_way\_home}), and in \texttt{deadly\_corridor} with a large share of the frames blacked out.
 \end{itemize}
 
-Our hypothesis is that the two agents perform similarly in \texttt{deadly\_corridor} (RQ1), while the LSTM agent has an advantage in \texttt{my\_way\_home} (RQ2), where remembering where the agent has already been is useful.
+Our hypothesis was that the two agents would be about equal in RQ1, and that the LSTM would have an advantage in RQ2. The first part held. The second did not, and a large part of this report is about why. The flickering version of the corridor was not part of the original plan. We added it after the first results showed that the maze could be solved without memory.
 
-The remainder of the report is organised as follows. Section~\ref{sec:theory} introduces the theory behind PPO and the two agent architectures, Section~\ref{sec:data} describes the environments, and Section~\ref{sec:method} describes the experimental setup. Results are presented in Section~\ref{sec:results} and discussed in Section~\ref{sec:discussion}, before Section~\ref{sec:conclusion} concludes.
+Section~\ref{sec:theory} covers the theory behind PPO and the two agents, Section~\ref{sec:data} the environments and Section~\ref{sec:method} the experimental setup. The results are in Section~\ref{sec:results} and are discussed in Section~\ref{sec:discussion}.
 
 
 \section{Theory}\label{sec:theory}
 
 \subsection{Reinforcement learning and partial observability}
-In RL an agent interacts with an environment over discrete time steps. At each step $t$ it is in state $s_t$, takes an action $a_t$ sampled from its policy $\pi_\theta(a_t \mid \cdot)$, receives a reward $r_t$, and moves to the next state $s_{t+1}$. The goal is to find the policy that maximises the expected discounted return $G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$, where $\gamma \in [0,1)$ is the discount factor~\cite{sutton2018reinforcement}. The state-value function $V^\pi(s) = \mathbb{E}_\pi[G_t \mid s_t = s]$ gives the expected return from a state when following $\pi$.
+In RL an agent interacts with an environment in discrete time steps. At step $t$ it is in state $s_t$, takes an action $a_t$ sampled from its policy $\pi_\theta$, receives a reward $r_t$ and moves to state $s_{t+1}$. The goal is to find the policy that maximises the expected discounted return $G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$, where $\gamma \in [0,1)$ is the discount factor~\cite{sutton2018reinforcement}. The state-value function $V^\pi(s) = \mathbb{E}_\pi[G_t \mid s_t = s]$ is the expected return from a state when following $\pi$.
 
-This formulation assumes a Markov decision process (MDP), where the state $s_t$ is fully observed. In a partially observable MDP (POMDP) the agent instead receives an observation $o_t$ that depends on, but does not fully reveal, the underlying state~\cite{kaelbling1998planning}. The optimal policy then in general depends on the whole history $h_t = (o_1, a_1, \dots, a_{t-1}, o_t)$, which can be summarised in a \emph{belief}, i.e.\ a probability distribution over the hidden states. A first-person camera image is a typical example of a partial observation: the agent sees only what is in front of it, and a single frame does not contain the velocity of moving objects.
+This assumes a Markov decision process (MDP), where the agent sees the state. In a partially observable MDP (POMDP) the agent instead receives an observation $o_t$ that depends on the state without fully revealing it~\cite{hausknecht2015deep}. The best action then in general depends on the whole history of observations, not only on the latest one. A first-person camera image is a typical partial observation: the agent sees only what is in front of it, and one frame says nothing about velocities.
 
-A practical agent cannot condition on the full history, so it has to compress it into a fixed-size input. The two approaches compared in this report are two different compressions:
+An agent cannot take the whole history as input, so the history has to be compressed. The two agents in this report compress it in two different ways:
 \begin{itemize}
-    \item \textbf{Frame stacking} approximates the history by the last $k$ observations, $\pi_\theta(a_t \mid o_{t-k+1}, \dots, o_t)$. This is enough to estimate velocities, but any information older than $k$ steps is lost.
-    \item \textbf{A recurrent network} keeps a hidden state $b_t = f_\theta(b_{t-1}, o_t)$ that is updated at every step and acts as a learned approximation of the belief, $\pi_\theta(a_t \mid b_t)$. In principle it can retain information over the whole episode.
+    \item \textbf{Frame stacking} keeps the last $k$ observations, $\pi_\theta(a_t \mid o_{t-k+1}, \dots, o_t)$. This is enough to estimate motion, but anything older than $k$ steps is gone.
+    \item \textbf{A recurrent network} keeps a hidden state $h_t = f_\theta(h_{t-1}, o_t)$ that is updated at every step, and the policy acts on that, $\pi_\theta(a_t \mid h_t)$. In principle it can hold on to information for the whole episode, but it has to learn what to keep.
 \end{itemize}
 
 \subsection{Convolutional feature extraction}
-Both agents use the same three-layer CNN, the so-called Nature CNN from DQN~\cite{mnih2015human}, to extract features from the image. Each convolutional layer applies learned filters with a given kernel size and stride, followed by a ReLU nonlinearity, so that the spatial resolution is reduced while the number of feature channels increases. For an input of size $W\times W$, a kernel of size $K$ and a stride $S$ without padding, the output has spatial size $\lfloor (W-K)/S \rfloor + 1$. With a $128\times128$ input the three layers ($8\times8$ stride 4, $4\times4$ stride 2, and $3\times3$ stride 1) give feature maps of size $31\times31\times32$, $14\times14\times64$ and $12\times12\times64$. The final map is flattened and projected to a 256-dimensional feature vector by a fully connected layer.
+Both agents use the same three-layer CNN from DQN~\cite{mnih2015human}. Each convolutional layer applies learned filters with a given kernel size and stride followed by a ReLU, so the spatial resolution goes down while the number of feature channels goes up. For an input of size $W\times W$, kernel size $K$ and stride $S$ without padding, the output size is $\lfloor (W-K)/S \rfloor + 1$. With a $128\times128$ input the three layers ($8\times8$ stride 4, $4\times4$ stride 2 and $3\times3$ stride 1) give feature maps of $31\times31\times32$, $14\times14\times64$ and $12\times12\times64$. The last one is flattened to 9216 values and reduced to 256 by a fully connected layer.
 
-For the frame-stacked agent the four RGB frames are concatenated along the channel dimension, so the first convolutional layer receives $4\times3=12$ input channels and must learn motion from the differences between them. The recurrent agent receives only the current frame (3 channels).
+For the frame-stacked agent the four RGB frames are concatenated along the channel dimension, so the first layer has $4\times3=12$ input channels and has to pick up motion from the differences between them. The recurrent agent gets only the current frame (3 channels).
 
 \subsection{Long Short-Term Memory}
-A plain recurrent neural network has difficulties learning long-term dependencies because gradients that are propagated through many time steps tend to vanish or explode. The LSTM~\cite{hochreiter1997long} addresses this with a separate cell state $c_t$ and multiplicative gates that control what is written to, kept in, and read from the cell:
+A plain recurrent network struggles to learn long-term dependencies because the gradient tends to vanish or explode when it is propagated through many time steps. The LSTM~\cite{hochreiter1997long} handles this with a separate cell state $c_t$ and gates that control what is written to the cell, what is kept and what is read out:
 \begin{align}
     i_t &= \sigma(W_i x_t + U_i h_{t-1} + b_i), \\
     f_t &= \sigma(W_f x_t + U_f h_{t-1} + b_f), \\
@@ -97,61 +94,68 @@ A plain recurrent neural network has difficulties learning long-term dependencie
     c_t &= f_t \odot c_{t-1} + i_t \odot \tilde{c}_t, \\
     h_t &= o_t \odot \tanh(c_t),
 \end{align}
-where $x_t$ is the CNN feature vector, $\sigma$ is the logistic sigmoid and $\odot$ denotes element-wise multiplication. Because the cell is updated additively, the gradient can flow over many steps as long as the forget gate $f_t$ is close to one. Initialising the forget-gate bias $b_f$ to a positive value (here $+1$) is a well-known trick that makes the network remember by default at the start of training~\cite{gers2000learning, jozefowicz2015empirical}.
+where $x_t$ is the feature vector from the CNN, $\sigma$ is the logistic sigmoid and $\odot$ is element-wise multiplication. Since the cell is updated by addition, the gradient can survive many steps as long as the forget gate $f_t$ stays close to one. We initialise the forget-gate bias $b_f$ to $+1$, so that the network remembers by default when training starts.
 
 \subsection{Proximal Policy Optimization}
-PPO~\cite{schulman2017proximal} is an on-policy actor-critic method. The agent collects a batch of experience with its current policy, and then performs several epochs of minibatch gradient updates on that batch. To avoid destructively large policy updates, PPO maximises a clipped surrogate objective
+PPO~\cite{schulman2017proximal} is an on-policy actor-critic method. The agent collects a batch of experience with its current policy and then runs a few epochs of minibatch gradient updates on that batch. To keep one update from changing the policy too much, PPO maximises a clipped objective
 \begin{equation}
     L^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[\min\!\big(\rho_t(\theta)\hat{A}_t,\; \text{clip}(\rho_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\big)\right],
 \end{equation}
-where $\rho_t(\theta) = \pi_\theta(a_t\mid\cdot)/\pi_{\theta_\text{old}}(a_t\mid\cdot)$ is the probability ratio between the new and the old policy, $\hat{A}_t$ is an estimate of the advantage, and $\epsilon$ is the clipping range. The clipping removes the incentive to move the ratio outside $[1-\epsilon, 1+\epsilon]$, which gives some of the stability of trust-region methods with a simple first-order optimiser. The actor (policy) and the critic (value function $V_\theta$) share the feature extractor, and the full loss that is minimised is
+where $\rho_t(\theta) = \pi_\theta(a_t\mid\cdot)/\pi_{\theta_\text{old}}(a_t\mid\cdot)$ is the probability ratio between the new and the old policy, $\hat{A}_t$ is an estimate of the advantage and $\epsilon$ is the clip range. Once the ratio is outside $[1-\epsilon, 1+\epsilon]$ there is nothing more to gain from pushing it further. The actor and the critic $V_\theta$ share the feature extractor, and the loss that is minimised is
 \begin{equation}
-    L(\theta) = -L^{\text{CLIP}}(\theta) + c_v\,\mathbb{E}_t\!\left[(V_\theta(s_t) - \hat{R}_t)^2\right] - c_e\,\mathbb{E}_t\!\left[\mathcal{H}[\pi_\theta(\cdot\mid s_t)]\right],
+\begin{split}
+    L(\theta) = {} & -L^{\text{CLIP}}(\theta) + c_v\,\mathbb{E}_t\!\left[(V_\theta(s_t) - \hat{R}_t)^2\right] \\
+    & - c_e\,\mathbb{E}_t\!\left[\mathcal{H}[\pi_\theta(\cdot\mid s_t)]\right].
+\end{split}
 \end{equation}
-where $\hat{R}_t$ is the return target, $\mathcal{H}$ is the policy entropy that encourages exploration, and $c_v$ and $c_e$ are weighting coefficients.
+Here $\hat{R}_t$ is the return target and $\mathcal{H}$ is the entropy of the policy. The entropy term rewards the agent for keeping several actions likely, which is what keeps it exploring. Its weight $c_e$ turned out to matter in our experiments.
 
-The advantages are computed with Generalized Advantage Estimation (GAE)~\cite{schulman2016high}:
+The advantages are computed with generalised advantage estimation, as in the PPO paper~\cite{schulman2017proximal}:
 \begin{align}
     \delta_t &= r_t + \gamma (1-d_{t+1}) V(s_{t+1}) - V(s_t), \\
-    \hat{A}_t &= \sum_{l=0}^{T-t-1} (\gamma\lambda)^l \Big(\prod_{j=1}^{l}(1-d_{t+j})\Big)\,\delta_{t+l},
+    \hat{A}_t &= \delta_t + \gamma\lambda (1-d_{t+1}) \hat{A}_{t+1},
 \end{align}
-where $d_{t+1}=1$ if the episode ended after step $t$, and $\lambda \in [0,1]$ trades off bias against variance. The return target is $\hat{R}_t = \hat{A}_t + V(s_t)$, and the value of the last observation in the batch is used to bootstrap the return of episodes that are not yet finished.
+where $d_{t+1}=1$ if the episode ended after step $t$, and $\lambda \in [0,1]$ trades bias against variance. The return target is $\hat{R}_t = \hat{A}_t + V(s_t)$.
 
 \subsection{Recurrent PPO}
-For the frame-stacked agent every transition in the batch is an independent sample, and minibatches can be drawn by randomly shuffling the transitions. This is not possible for the recurrent agent, since the output at step $t$ depends on the hidden state, which depends on all earlier observations. We follow the approach used in CleanRL~\cite{huang2022cleanrl, huang2022details}: the rollout of each environment is split into contiguous sequences of length $L$, and the hidden state $(h, c)$ at the start of each sequence is stored during the rollout. During the update, minibatches consist of whole sequences, and the LSTM is unrolled from the stored hidden state over the sequence, so the gradient is propagated through time within the sequence (truncated backpropagation through time). Whenever an episode ends inside a sequence, the hidden state is reset to zero before the first observation of the new episode, both during the rollout and during the update, so that no information leaks between episodes.
+For the frame-stacked agent every transition in the batch is an independent sample, so minibatches can be drawn by shuffling. That does not work for the recurrent agent, because its output at step $t$ depends on the hidden state and therefore on everything before. Our implementation builds on the recurrent PPO in CleanRL~\cite{huang2022cleanrl}: the rollout from each environment is cut into consecutive sequences of length $L$, and the hidden state at the start of each sequence is stored during the rollout. A minibatch then consists of whole sequences, and the LSTM is unrolled from the stored state so the gradient goes back through time within the sequence. When an episode ends inside a sequence the hidden state is set to zero before the first observation of the next episode, both during the rollout and during the update, so nothing leaks from one episode to the next.
 
 
 \section{Data: The ViZDoom Environments}\label{sec:data}
-Unlike supervised learning, RL has no fixed data set: the data is generated by the agent's own interaction with the environment. We use ViZDoom 1.3~\cite{kempka2016vizdoom, wydmuch2019vizdoom}, which renders the game in software at $320\times240$ pixels. We use RGB observations, which are resized with bilinear interpolation to $128\times128$ before they are given to the network. Example frames are shown in Fig.~\ref{fig:scenarios}. We use two of the standard ViZDoom scenarios, chosen to represent the two ends of the observability spectrum.
+RL has no fixed data set. The data comes from the agent playing the game. We use ViZDoom 1.3~\cite{kempka2016vizdoom}, which renders the game at $320\times240$ pixels. We use the RGB image, resized to $128\times128$ with bilinear interpolation. Fig.~\ref{fig:scenarios} shows example frames. We use two of the standard scenarios and add a flickering version of one of them.
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=0.45\textwidth]{figures/scenarios.png}
-    \caption{Example observations from the two scenarios. Top: raw $320\times240$ frames rendered by ViZDoom. Bottom: the $128\times128$ RGB input given to the networks.}
+    \caption{Example observations from the two scenarios. Top: raw $320\times240$ frames from ViZDoom. Bottom: the $128\times128$ RGB input that the networks receive.}
     \label{fig:scenarios}
 \end{figure}
 
-\textbf{\texttt{deadly\_corridor}} (reactive). The agent starts at one end of a corridor and must reach a vest at the other end while six enemies on both sides fire at it. The scenario is run at the highest difficulty (skill 5). The built-in reward is the change in distance to the vest, with a penalty of $-100$ for dying. Because this sparse signal is hard to learn from at skill 5, we use the same reward shaping as the PPO example from the course~\cite{sharma2026ppovizdoom}: $+2$ per point of damage dealt, $-1$ per point of health lost, $+200$ per kill and an additional $-100$ when the agent dies. Rewards are scaled by $0.01$ before training. The agent chooses between 12 discrete combinations of the 7 available buttons (e.g.\ \emph{forward}, \emph{turn left + shoot}, \emph{strafe right + shoot}). An action is repeated for 2 game tics (frame skip 2), and an episode lasts at most 2100 tics. Most of the information needed to act is visible in the current view: where the enemies are and whether they are firing.
+\textbf{\texttt{deadly\_corridor}} (the corridor). The agent starts at one end of a corridor and has to reach a vest at the other end, while six enemies standing along the walls shoot at it. We run it at the highest difficulty (skill 5). The built-in reward is the change in distance to the vest, with $-100$ for dying. This is hard to learn from at skill 5, so we use the same reward shaping as the PPO example from the course~\cite{sharma2026ppovizdoom}: $+2$ per point of damage dealt, $-1$ per point of health lost, $+200$ per kill and a further $-100$ for dying. Rewards are multiplied by $0.01$ before training. The agent chooses between 12 combinations of the 7 buttons (for example \emph{forward}, \emph{turn left + shoot} or \emph{strafe right + shoot}). Each action is held for 2 game tics, and an episode lasts at most 2100 tics. We count an episode as a success if the agent is alive at the end and has moved more than 1000 map units down the corridor, which in practice means it reached the vest. Most of what the agent needs is in the current view: where the enemies are and whether they are shooting.
 
-\textbf{\texttt{my\_way\_home}} (partially observable). The agent is spawned in a random room of a maze of corridors and rooms, and must find a vest that is placed in a fixed room. The vest is usually not visible from the starting position, so the agent has to explore, and it benefits from remembering which parts of the maze it has already visited. The reward is $+1$ for reaching the vest and $-0.0001$ per tic otherwise, and no reward shaping is used. The agent has 5 actions (turn left, turn right, move forward, move left and move right) and a frame skip of 4. An episode times out after 2100 tics, i.e.\ 525 agent steps, which gives a return of about $-0.21$ if the vest is never found. An episode is counted as a success if the vest is reached.
+\textbf{\texttt{deadly\_corridor} with flicker.} To make the agent see less, we use the idea from the flickering Atari games of Hausknecht and Stone~\cite{hausknecht2015deep}: at every step the frame is replaced by a black frame with probability $p$, independently of the other steps. We use $p=0.5$, as in their paper, and $p=0.75$. The first frame of an episode is always shown. For Stack4 the black frames enter the stack like any other frame. With $p=0.5$ all four frames in the stack are black in about 6\% of the steps, and with $p=0.75$ in about 32\%.
+
+\textbf{\texttt{my\_way\_home}} (the maze). The agent is placed in a random room in a small maze and has to find a vest that always lies in the same room. The vest is usually not visible from where the agent starts, so it has to explore. The reward is $+1$ for reaching the vest and $-0.0001$ per tic otherwise, with no reward shaping. There are 5 actions (turn left or right, move forward, left or right), each held for 4 tics. An episode times out after 2100 tics, which is 525 agent steps and gives a return of about $-0.21$. An episode is a success if the vest is reached.
 
 
 \section{Methodology}\label{sec:method}
 
 \subsection{Agents}
-The two agents are designed to be as similar as possible, so that the comparison isolates the way temporal information is represented:
+The two agents are made as similar as possible, so that the comparison is about how they handle time and not about anything else:
 \begin{itemize}
-    \item \textbf{Stack4}: the Nature CNN receives the last 4 RGB frames ($12\times128\times128$), followed by a 256-unit fully connected layer and linear actor and critic heads (about 2.46M parameters).
-    \item \textbf{LSTM}: the same CNN and fully connected layer receive only the current frame ($3\times128\times128$), followed by an LSTM with 256 hidden units and the same actor and critic heads (about 2.97M parameters).
+    \item \textbf{Stack4}: the CNN receives the last 4 RGB frames ($12\times128\times128$), followed by the 256-unit fully connected layer and linear actor and critic heads. About 2.46M parameters.
+    \item \textbf{LSTM}: the same CNN and fully connected layer receive only the current frame ($3\times128\times128$), followed by an LSTM with 256 units and the same linear heads. About 2.97M parameters.
 \end{itemize}
-Both agents use orthogonal weight initialisation with gain $\sqrt{2}$ for the hidden layers, $0.01$ for the actor head and $1$ for the critic head, as recommended in~\cite{huang2022details}. The LSTM weights are initialised orthogonally and the forget-gate bias is set to $+1$. Pixel values are scaled to $[0,1]$. Note that the LSTM agent has about 20\% more parameters, while the Stack4 agent receives four times more input channels; we return to this point in the discussion.
+Both use orthogonal initialisation as in CleanRL~\cite{huang2022cleanrl}, with gain $\sqrt{2}$ for the hidden layers, $0.01$ for the actor head and $1$ for the critic head. Pixel values are scaled to $[0,1]$.
+
+After the first results we also tried a second layout for the recurrent agent, \textbf{LSTM-direct}, where the LSTM sits directly on the 9216 CNN features, as in the DRQN paper~\cite{hausknecht2015deep}, followed by a 256-unit fully connected layer and the heads. This agent is much larger (about 9.85M parameters), since almost all the weights are in the LSTM input.
 
 \subsection{Training}
-Both agents are trained with the same PPO implementation, written in PyTorch following the single-file CleanRL style~\cite{huang2022cleanrl} and the PPO example from the course~\cite{sharma2026ppovizdoom}. The only difference between the agents in the training loop is how minibatches are formed: random transitions for Stack4, and contiguous sequences of $L=64$ steps with stored initial hidden states for LSTM. In both cases a minibatch contains 512 transitions, so the two agents perform the same number of gradient steps on the same amount of data. The hyperparameters are listed in Table~\ref{tab:hyper}. They are shared by all runs and were not tuned separately for each agent.
+Both agents are trained with the same PPO code, written in PyTorch in the single-file style of CleanRL~\cite{huang2022cleanrl} and starting from the PPO example from the course~\cite{sharma2026ppovizdoom}. The only difference in the training loop is how minibatches are formed: random transitions for Stack4, and sequences of $L=64$ steps with stored hidden states for the LSTM. A minibatch holds 512 transitions in both cases, so the agents take the same number of gradient steps on the same amount of data. Table~\ref{tab:hyper} lists the hyperparameters. They are the same for all agents and scenarios and were not tuned per agent.
 
 \begin{table}[t]
     \centering
-    \caption{PPO hyperparameters shared by all runs.}
+    \caption{PPO hyperparameters, shared by all runs.}
     \label{tab:hyper}
     \begin{tabular}{@{}ll@{}}
         \toprule
@@ -164,40 +168,189 @@ Both agents are trained with the same PPO implementation, written in PyTorch fol
         Epochs per update & 4 \\
         LSTM sequence length $L$ & 64 \\
         Optimiser & Adam ($\epsilon = 10^{-5}$) \\
-        Learning rate & $2.5\cdot10^{-4}$, linearly annealed to 30\% \\
+        Learning rate & $2.5\cdot10^{-4}$, linearly reduced to 30\% \\
         Discount $\gamma$ & 0.99 \\
         GAE $\lambda$ & 0.95 \\
         Clip range $\epsilon$ & 0.2 \\
         Value coefficient $c_v$ & 0.5 \\
-        Entropy coefficient $c_e$ & $0.02 \rightarrow 0.005$ (first 500k steps) \\
+        Entropy coefficient $c_e$ & $0.02 \rightarrow 0.005$ over 2M steps$^{*}$ \\
         Gradient norm clipping & 0.5 \\
         Advantage normalisation & per minibatch \\
         Training steps per run & $2\cdot10^6$ agent steps \\
         \bottomrule
+        \multicolumn{2}{@{}l@{}}{\footnotesize $^{*}$Over the first 500k steps in the preliminary round.}
     \end{tabular}
 \end{table}
 
-The correctness of the recurrent implementation was verified with unit tests before the experiments. The tests check that the hidden state is reset at episode boundaries, that unrolling the LSTM over a stored sequence gives the same outputs as stepping through it during the rollout, and that GAE does not bootstrap across terminal states.
+Before running anything, the recurrent code was checked with unit tests: that the hidden state is reset when an episode ends, that unrolling the LSTM over a stored sequence gives exactly the same outputs as stepping through it during the rollout, and that the advantage estimate does not bootstrap across the end of an episode.
 
 \subsection{Experiments}
-We run a full factorial design of 2 scenarios $\times$ 2 agents $\times$ 3 random seeds, i.e.\ 12 training runs of $2\cdot10^6$ agent steps each. The seed controls the network initialisation, the action sampling and the environments. During training we log the mean return, episode length and success rate over the last 100 completed episodes, together with the PPO diagnostics (value loss, policy entropy, approximate KL divergence and clip fraction).
+The experiments were run in three rounds, and the second and third were decided on after seeing the round before. Every run is $2\cdot10^6$ agent steps, and every condition is run with three random seeds.
+\begin{enumerate}
+    \item \textbf{Preliminary round} (12 runs): Stack4 and LSTM in the corridor and the maze, with the entropy coefficient reduced to its final value over the first 500k steps.
+    \item \textbf{Main round} (24 runs): Stack4 and LSTM in four conditions, namely the corridor, the corridor with flicker 0.5 and 0.75, and the maze. The entropy coefficient is now reduced over the whole run. All the main results come from this round.
+    \item \textbf{LSTM layout} (12 runs): LSTM-direct in the same four conditions, with the settings of the main round.
+\end{enumerate}
 
-After training, the final policy of each run is evaluated over 30 episodes with a separate evaluation seed. Actions are sampled from the stochastic policy, as during training. We report the mean and standard deviation over the three seeds of the following metrics: mean episode return, success rate, and episode length (in \texttt{my\_way\_home} a shorter episode means that the vest was found faster). For \texttt{deadly\_corridor} we also report the distance travelled along the corridor and the number of kills. For seed 0 of each condition we also save the best and the worst evaluation episode as image sequences, for a qualitative analysis of the behaviour.
+During training we log the mean return, episode length and success rate over the last 100 finished episodes. After training, the final policy of each run is evaluated for 30 episodes with a seed that was not used in training. Actions are sampled from the policy, as in training, and under flicker the agent is evaluated with the same flicker it was trained with. We report the success rate and the return per seed and as mean and standard deviation over the three seeds.
+
+\textbf{Memory ablation.} To see whether a trained LSTM agent actually uses its memory, we evaluate it again for 30 episodes while setting the LSTM state to zero before every step. The agent then has to act on the current frame alone. We also measure how much the action probabilities change when the state is erased, as the total variation distance between the two distributions (0 means no change, 1 means completely different).
 
 \subsection{Compute}
-The environments are rendered on the CPU, so training is limited mainly by the number of CPU cores rather than by the GPU. The 12 runs were executed on four cloud GPU instances (RTX 5090, RTX 4090, RTX 3090 and L40S, each with 16--32 virtual CPUs), with the three seeds of one condition running in parallel on each instance. \todo{Wall-clock time per run and in total, from the logs.} The code is available at \url{https://github.com/wedgehov/machine_vision_project}. \todo{Replace with an anonymised link from \url{https://anonymous.4open.science/} if required.}
+The game is rendered on the CPU, so a run needs several CPU cores in addition to a GPU. The runs were made on rented cloud GPUs (RTX 3090, 4090 and 5090, L40S and A100, each with 16 or more virtual CPUs), three runs at a time on each machine. A Stack4 run took 49--73 minutes, an LSTM run 25--44 minutes and an LSTM-direct run 36--56 minutes. The LSTM runs are faster because one frame is a quarter of the data of a 4-frame stack. The 48 runs add up to about 37 hours of training. The code and all result files are available at \url{https://github.com/wedgehov/machine_vision_project}.
 
 
 \section{Results}\label{sec:results}
-\todo{Learning curves for both scenarios (figures generated by \texttt{python -m src.plot}), a table with the evaluation metrics (mean $\pm$ std over 3 seeds), and example frames from the best and worst evaluation episodes.}
+
+\subsection{Main comparison}
+Table~\ref{tab:main} and Fig.~\ref{fig:eval} show the evaluation results of the main round, and Fig.~\ref{fig:curves} shows the success rate during training.
+
+\begin{table*}[t]
+    \centering
+    \caption{Evaluation of the final policies in the main round (30 episodes per seed). Success rate and return are given as mean $\pm$ standard deviation over the three seeds. Returns include the reward shaping in the corridor.}
+    \label{tab:main}
+    \begin{tabular}{@{}llcccc@{}}
+        \toprule
+        Condition & Agent & Success rate & Success per seed (0 / 1 / 2) & Return & Episode length (steps) \\
+        \midrule
+        Corridor               & Stack4 & $0.50 \pm 0.43$ & 0.77 / 0.00 / 0.73 & $1946 \pm 1129$ & $88 \pm 35$ \\
+                               & LSTM   & $0.37 \pm 0.34$ & 0.43 / 0.67 / 0.00 & $1623 \pm 947$  & $90 \pm 41$ \\
+        \addlinespace
+        Corridor, flicker 0.5  & Stack4 & $0.39 \pm 0.34$ & 0.63 / 0.00 / 0.53 & $1656 \pm 907$  & $94 \pm 35$ \\
+                               & LSTM   & $0.00 \pm 0.00$ & 0.00 / 0.00 / 0.00 & $415 \pm 49$    & $40 \pm 2$ \\
+        \addlinespace
+        Corridor, flicker 0.75 & Stack4 & $0.22 \pm 0.22$ & 0.23 / 0.43 / 0.00 & $1130 \pm 706$  & $81 \pm 35$ \\
+                               & LSTM   & $0.00 \pm 0.00$ & 0.00 / 0.00 / 0.00 & $431 \pm 11$    & $41 \pm 0$ \\
+        \addlinespace
+        Maze                   & Stack4 & $1.00 \pm 0.00$ & 1.00 / 1.00 / 1.00 & $0.97 \pm 0.01$ & $77 \pm 14$ \\
+                               & LSTM   & $1.00 \pm 0.00$ & 1.00 / 1.00 / 1.00 & $0.97 \pm 0.00$ & $82 \pm 3$ \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/curves_v2.png}
+    \caption{Success rate during training in the main round, measured over the last 100 finished episodes. Thin lines are the individual seeds and thick lines the mean over three seeds. The spike at the very start of the maze panel is an artefact: the first episodes to finish are the short, successful ones.}
+    \label{fig:curves}
+\end{figure*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/eval_v2.png}
+    \caption{Evaluation success rate in the main round. Bars are the mean over three seeds and the markers are the individual seeds.}
+    \label{fig:eval}
+\end{figure}
+
+\textbf{Corridor.} Without flicker the two agents end up about equal. Stack4 has a mean success rate of 0.50 and the LSTM 0.37, but the spread between seeds is much larger than the difference between the agents. Each agent has two seeds that learn to get through the corridor and one that does not. Stack4 learns faster: its successful seeds start getting through after about 0.3--0.6M steps, while the LSTM seeds need 0.8--1.3M steps (Fig.~\ref{fig:curves}).
+
+\textbf{Corridor with flicker.} This is where we expected the LSTM to come out ahead, and the opposite happened. Stack4 gets worse as more frames are removed, from 0.50 to 0.39 to 0.22, but it still gets through the corridor at both flicker levels. The LSTM does not get through a single time in the 180 evaluation episodes at the two flicker levels. Its return is also lower than what the stuck runs without flicker get (about 420 against about 600).
+
+\textbf{Maze.} Both agents reach the vest in every evaluation episode on all three seeds, and they need about the same number of steps (77 and 82). During training the LSTM is slightly ahead early on (about 0.49 against 0.35 after 0.5M steps), but both reach 100\% before the end.
+
+\subsection{Runs that get stuck}
+In every corridor condition at least one Stack4 seed ends at 0\% success, and so does one LSTM seed without flicker. These runs all look the same. The agent learns to shoot the first one or two enemies and then runs forward, is shot by the enemies further down, and dies after 40--50 steps, about 500 map units into the corridor. It gets about 1.9 kills per episode and a return around 600 (the stuck Stack4 seed at flicker 0.75 does a little worse than this). The runs that succeed without flicker get about 4 kills per episode and take around 115 steps. Fig.~\ref{fig:strips} shows an example of each.
+
+Without flicker the runs reach this behaviour early, most of them within the first 0.2M steps. The successful ones then break out of it, and their value loss rises several times over when they do, because the critic suddenly sees much higher returns. The stuck ones stay on the same plateau for the rest of the run, as the flat lines at zero in Fig.~\ref{fig:curves} show.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/strip_stack4_corridor.png}\\[2pt]
+    \includegraphics[width=\textwidth]{figures/strip_lstm_flicker50.png}
+    \caption{Frames from two evaluation episodes (the images are the unflickered game frames). Top: Stack4 without flicker in its best episode, killing the enemies on the way and reaching the end of the corridor. Bottom: the best episode of the LSTM trained with flicker 0.5, which gets further than usual but is killed after 86 steps.}
+    \label{fig:strips}
+\end{figure*}
+
+\subsection{Entropy schedule}
+In the preliminary round the entropy coefficient was reduced to its final value over the first 500k steps, which is exactly the period where the corridor runs have to break out of the plateau. We suspected that the agent stopped exploring too early, and reduced the coefficient over the whole run instead in the main round. Table~\ref{tab:prelim} compares the two rounds on the conditions they share.
+
+\begin{table}[t]
+    \centering
+    \caption{Evaluation success rate per seed (0 / 1 / 2) with the two entropy schedules.}
+    \label{tab:prelim}
+    \begin{tabular}{@{}llcc@{}}
+        \toprule
+        Condition & Agent & Over 500k steps & Over 2M steps \\
+        \midrule
+        Corridor & Stack4 & 0.00 / 0.83 / 0.80 & 0.77 / 0.00 / 0.73 \\
+                 & LSTM   & 0.63 / 0.77 / 0.00 & 0.43 / 0.67 / 0.00 \\
+        Maze     & Stack4 & 0.97 / 1.00 / 1.00 & 1.00 / 1.00 / 1.00 \\
+                 & LSTM   & 1.00 / 0.33 / 1.00 & 1.00 / 1.00 / 1.00 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The change helped in the maze, where the one LSTM seed that had ended at 33\% now reaches 100\%. It did not help in the corridor. There is still one stuck seed per agent, and for Stack4 it is a different seed than before. The successful corridor seeds also end slightly lower with the slower schedule, which makes sense since the policy is kept more random for longer.
+
+\subsection{LSTM layout}
+Table~\ref{tab:layout} shows the result of moving the LSTM directly onto the CNN features. It did not help. LSTM-direct is no better with flicker, it has two stuck seeds instead of one in the plain corridor, and in the maze it only reaches 61\% success where the standard LSTM reaches 100\%. Its success rate in the maze was still rising slowly at 2M steps, so it mainly looks slower to train.
+
+\begin{table}[t]
+    \centering
+    \caption{Evaluation success rate per seed (0 / 1 / 2) for the two LSTM layouts.}
+    \label{tab:layout}
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Condition & LSTM & LSTM-direct \\
+        \midrule
+        Corridor               & 0.43 / 0.67 / 0.00 & 0.00 / 0.77 / 0.00 \\
+        Corridor, flicker 0.5  & 0.00 / 0.00 / 0.00 & 0.00 / 0.00 / 0.00 \\
+        Corridor, flicker 0.75 & 0.00 / 0.00 / 0.00 & 0.00 / 0.00 / 0.00 \\
+        Maze                   & 1.00 / 1.00 / 1.00 & 0.63 / 0.57 / 0.63 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Does the LSTM use its memory?}
+Since the LSTM did so poorly with flicker, the obvious worry is that something is wrong with it. Table~\ref{tab:memory} shows what happens to the trained LSTM agents of the main round when their memory is erased at every step.
+
+\begin{table}[t]
+    \centering
+    \caption{Memory ablation for the LSTM agents of the main round, averaged over three seeds (30 episodes each). ``Erased'' means that the LSTM state is set to zero before every step. The last column is the mean change in the action probabilities on black frames when the state is erased (total variation distance).}
+    \label{tab:memory}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+                               & \multicolumn{2}{c}{Success / return} & Change on \\
+        Condition              & Intact & Erased & black frames \\
+        \midrule
+        Maze                   & 1.00 / 0.97 & 0.96 / 0.89 & -- \\
+        Corridor               & 0.34 / 1584 & 0.30 / 1247 & -- \\
+        Corridor, flicker 0.5  & 0.00 / 476  & 0.00 / 110  & 0.63 \\
+        Corridor, flicker 0.75 & 0.00 / 377  & 0.00 / $-57$ & 0.60 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+In the maze the agent still reaches the vest in 96\% of the episodes with its memory erased. It has learned to solve the maze almost entirely from the current frame. In the corridor without flicker the memory matters a little: the return drops by about a fifth. (The numbers with intact memory differ slightly from Table~\ref{tab:main} because these are 30 new episodes.)
+
+With flicker the picture is different. When the memory is erased the return falls from 476 to 110 at flicker 0.5 and from 377 to $-57$ at flicker 0.75, and on black frames the action probabilities change by about 0.6. So the LSTM is carrying information across the black frames and the policy depends on it. The memory works. What the agent has not managed is to turn it into a policy that gets through the corridor.
 
 
 \section{Discussion}\label{sec:discussion}
-\todo{Answer RQ1 and RQ2 based on the results. Discuss: the confounders (the LSTM agent has more parameters, Stack4 receives more input channels), the limited number of seeds and training steps, the effect of the reward shaping in \texttt{deadly\_corridor}, and what the qualitative episodes show about the behaviour of each agent.}
+
+\textbf{RQ1.} In the plain corridor it made no clear difference to the final performance whether the agent used a frame stack or an LSTM. The difference between the means (0.50 against 0.37) is small compared with the difference between seeds, and with three seeds we cannot claim that one is better. Stack4 did learn faster. This is what we expected for a scenario where the current view is nearly enough.
+
+\textbf{RQ2.} Our hypothesis was wrong. The LSTM was not better in either of the two settings where the agent sees less, and with flicker it was clearly worse.
+
+The maze turned out not to be a memory task. Stack4 solves it on every seed, and the LSTM agent solves it almost as well with its memory erased. The maze is small and always the same, and the rooms have different wall textures, so the agent can apparently tell where it is from the current view and learn which way to go from there. A maze that changes between episodes, or one where the rooms look alike, would probably be a different matter.
+
+With flicker we think the explanation is that the two agents do not start from the same place. Stack4 is handed the last four frames at every step. At flicker 0.5 at least one of them is a real image in 94\% of the steps, so its short memory comes for free and it only has to learn to use whichever frames are there. The LSTM sees one frame, which is black half of the time or more, and it has to learn by itself what to store and how to act on it, from a reward signal that is already hard to learn from. The ablation shows that it does learn to store something useful, but 2M steps were not enough to get past the plateau that even the agents without flicker struggle with. Our result is in line with Hausknecht and Stone~\cite{hausknecht2015deep}, who introduced flickering games. Their recurrent agent was clearly better in flickering Pong, but over all their games they found no systematic advantage of recurrence over stacking frames, and their conclusion was that it is a viable alternative and not a better one. They also trained for far longer than we did.
+
+\textbf{Stuck runs.} About one in three corridor runs ended in the ``shoot two enemies and run'' strategy. This happened for both agents and with both entropy schedules, and which seed got stuck changed when the schedule changed. We therefore read it as a local optimum of the task that a run either escapes or not, more than as a property of one agent. The reward shaping probably contributes: the agent is paid for kills and for moving forward, and running forward gives reward quickly even though it ends in death. More exploration through a slower entropy schedule was our first idea for a fix, and it did not work in the corridor, although it did fix the one stuck seed in the maze. We did not try other fixes, such as a different balance in the reward shaping or a higher final entropy coefficient.
+
+\textbf{LSTM layout.} Putting the LSTM directly on the CNN features, as in DRQN, did not help. The agent has more than three times as many parameters, almost all of them in the LSTM input, and it learned more slowly. In our setting the fully connected layer in front of the LSTM is the better choice.
+
+\textbf{Limitations.} Three seeds per condition is few, in particular when a third of the runs get stuck, and the means in Table~\ref{tab:main} should be read with that in mind. The per-seed numbers say more than the means. All runs are 2M steps, and the LSTM might catch up with more training, especially with flicker. The hyperparameters are the same for both agents and were taken from the feedforward course example, so they may suit Stack4 better. The agents are also not exactly the same size, and Stack4 gets four times as many input channels. Finally, the results are for two scenarios in one game, and the maze result in particular says more about that maze than about navigation in general.
 
 
 \section{Conclusion}\label{sec:conclusion}
-\todo{Short summary of the answers to RQ1 and RQ2 and possible future work, e.g.\ longer training, more seeds, or scenarios with even stronger partial observability.}
+We compared a frame-stacked and a recurrent PPO agent in ViZDoom and expected the recurrent agent to do better when the agent sees less of the state. In our experiments it did not. The two agents were about equal in the plain corridor and both solved the maze, and when frames were blacked out the frame-stacked agent kept working while the LSTM agent failed. The ablation showed that the maze can be solved without memory, and that the LSTM does use its memory under flicker but did not learn a working policy in 2M steps. Frame stacking was a strong and cheap baseline throughout, and a short memory that is given to the agent beat a longer one that it has to learn.
+
+For future work, the most useful next steps would be to train the LSTM for longer under flicker, to use more seeds, and to test on a task that cannot be solved without long-term memory, such as a maze that changes between episodes. The runs that get stuck in the corridor also deserve a closer look, starting with the reward shaping.
+
+
+\section*{Use of AI Tools}
+AI tools were used in this project. Anthropic's Claude models (Claude Fable and Claude Opus), through the Claude Code assistant, were used to help write and debug the code, to start and monitor the training runs, to make the figures and tables, and to draft and edit the text of this report. The author chose the topic and the methods, decided which experiments to run, and has reviewed the code, the results and the text, and is responsible for the content.
 
 
 \bibliographystyle{IEEEtran}

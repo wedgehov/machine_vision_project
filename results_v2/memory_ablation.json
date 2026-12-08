@@ -1,0 +1,114 @@
+{
+ "episodes_per_checkpoint": 30,
+ "note": "succ/rew: LSTM state intact; *_wiped: state zeroed before every step; tv_*: mean total variation distance between the two action distributions on visible/blank frames",
+ "runs": [
+  {
+   "name": "deadly_corridor/lstm/seed_0",
+   "succ": 0.4666666666666667,
+   "rew": 2007.2950378417968,
+   "succ_wiped": 0.26666666666666666,
+   "rew_wiped": 1262.0331217447917,
+   "tv_vis": 0.3747230481568758,
+   "tv_blank": NaN
+  },
+  {
+   "name": "deadly_corridor/lstm/seed_1",
+   "succ": 0.5666666666666667,
+   "rew": 2213.6835942586263,
+   "succ_wiped": 0.6333333333333333,
+   "rew_wiped": 2245.1810043334963,
+   "tv_vis": 0.36461016538833957,
+   "tv_blank": NaN
+  },
+  {
+   "name": "deadly_corridor/lstm/seed_2",
+   "succ": 0.0,
+   "rew": 530.008369954427,
+   "succ_wiped": 0.0,
+   "rew_wiped": 233.90180358886718,
+   "tv_vis": 0.3749944587007292,
+   "tv_blank": NaN
+  },
+  {
+   "name": "deadly_corridor/lstm_flicker50/seed_0",
+   "succ": 0.0,
+   "rew": 474.99559377034507,
+   "succ_wiped": 0.0,
+   "rew_wiped": 101.91118520100912,
+   "tv_vis": 0.27599086802258593,
+   "tv_blank": 0.6372572311884377
+  },
+  {
+   "name": "deadly_corridor/lstm_flicker50/seed_1",
+   "succ": 0.0,
+   "rew": 485.5768076578776,
+   "succ_wiped": 0.0,
+   "rew_wiped": 95.62728474934896,
+   "tv_vis": 0.2303817347019387,
+   "tv_blank": 0.6315024216124352
+  },
+  {
+   "name": "deadly_corridor/lstm_flicker50/seed_2",
+   "succ": 0.0,
+   "rew": 467.882524617513,
+   "succ_wiped": 0.0,
+   "rew_wiped": 131.06690317789713,
+   "tv_vis": 0.24290950272420686,
+   "tv_blank": 0.623173644813169
+  },
+  {
+   "name": "deadly_corridor/lstm_flicker75/seed_0",
+   "succ": 0.0,
+   "rew": 428.61177419026694,
+   "succ_wiped": 0.0,
+   "rew_wiped": -77.98893127441406,
+   "tv_vis": 0.16262706592058143,
+   "tv_blank": 0.5693513159494614
+  },
+  {
+   "name": "deadly_corridor/lstm_flicker75/seed_1",
+   "succ": 0.0,
+   "rew": 356.8733642578125,
+   "succ_wiped": 0.0,
+   "rew_wiped": -85.72460072835287,
+   "tv_vis": 0.1885765689995981,
+   "tv_blank": 0.5918295153786266
+  },
+  {
+   "name": "deadly_corridor/lstm_flicker75/seed_2",
+   "succ": 0.0,
+   "rew": 346.0794270833333,
+   "succ_wiped": 0.0,
+   "rew_wiped": -7.209319559733073,
+   "tv_vis": 0.22248301871413748,
+   "tv_blank": 0.6338236331218091
+  },
+  {
+   "name": "my_way_home/lstm/seed_0",
+   "succ": 1.0,
+   "rew": 0.96784,
+   "succ_wiped": 0.9666666666666667,
+   "rew_wiped": 0.9011266666666667,
+   "tv_vis": 0.21532308494928087,
+   "tv_blank": NaN
+  },
+  {
+   "name": "my_way_home/lstm/seed_1",
+   "succ": 1.0,
+   "rew": 0.9686200000000001,
+   "succ_wiped": 0.9666666666666667,
+   "rew_wiped": 0.9124,
+   "tv_vis": 0.21550161689091732,
+   "tv_blank": NaN
+  },
+  {
+   "name": "my_way_home/lstm/seed_2",
+   "succ": 1.0,
+   "rew": 0.9698133333333331,
+   "succ_wiped": 0.9333333333333333,
+   "rew_wiped": 0.8699833333333333,
+   "tv_vis": 0.20434496344353636,
+   "tv_blank": NaN
+  }
+ ]
+}

@@ -80,6 +80,32 @@ Generate all report figures from `results/` into `report/figures/`:
 python -m src.plot
 ```
 
+## Experiments in the Report
+
+The report uses three rounds of runs (2M steps, seeds 0-2 each):
+
+| Round | Output | What |
+|---|---|---|
+| Preliminary | `results/` | `stack4` vs `lstm` on both scenarios, entropy coefficient decayed over the first 500k steps |
+| Main | `results_v2/<scenario>/{stack4,lstm}[_flicker50,_flicker75]/` | entropy decayed over the full run; adds `deadly_corridor` with 50% / 75% of frames blacked out |
+| LSTM layout | `results_v2/<scenario>/lstm_postfc[_flickerNN]/` | LSTM directly on the CNN features (`--lstm-layout post_fc`) |
+
+One condition of the main round (3 seeds, run in parallel) is launched like this:
+
+```bash
+MAX_PARALLEL=3 SCENARIOS=deadly_corridor AGENTS=lstm SEEDS="0 1 2" \
+  RUN_SUFFIX=_flicker50 EXTRA_TRAIN_ARGS="--ent-decay-steps 2000000 --flicker-prob 0.5" \
+  RESULTS_DIR=results_v2 CHECKPOINTS_DIR=checkpoints_v2 bash scripts/run_full_sweep.sh
+```
+
+Report figures and the memory ablation (`results_v2/memory_ablation.json`):
+
+```bash
+python -m src.plot_report                      # report/figures/curves_v2.png, eval_v2.png
+python scripts/make_scenario_figure.py         # report/figures/scenarios.png
+python scripts/memory_ablation.py <label> checkpoints_v2/<scenario>/<run>/seed_0/final.pt 30
+```
+
 ## Building the Report
 
 Compile locally with Tectonic:
