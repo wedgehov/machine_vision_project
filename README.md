@@ -16,9 +16,9 @@ machine_vision_project/
 ├── tests/
 │   └── test_lstm_ppo.py  # Unit tests for LSTM episode-boundary resets, chunking & GAE
 ├── scripts/
-│   ├── runpod_setup.sh   # RunPod environment bootstrap
-│   ├── run_pilot.sh      # 1-seed pilot across both scenarios and agents
-│   └── run_full_sweep.sh # 3-seed full sweep + 30-episode evaluation
+│   ├── aws_setup.sh      # AWS EC2 GPU bootstrap (venv, deps, CUDA/VizDoom check, pytest)
+│   ├── run_pilot.sh      # 1-seed pilot across both scenarios & agents (parallelized)
+│   └── run_full_sweep.sh # 3-seed full sweep + 30-episode eval (skips completed runs)
 ├── results/              # Lightweight CSV/JSON training & evaluation logs (git-tracked)
 ├── checkpoints/          # Model checkpoints & videos (git-ignored)
 └── report/               # IEEEtran LaTeX report template & generated figures
@@ -45,16 +45,26 @@ Quick local smoke test (CPU/MPS, tiny step budget):
 python -m src.train --scenario my_way_home --agent lstm --seed 0 --n-actors 4 --horizon 64 --seq-len 32 --total-steps 512 --sync-env
 ```
 
-## Training on RunPod
+## Training on AWS EC2 (`g6e.8xlarge`)
 
-On a RunPod GPU pod (recommended: 1× RTX 4090 / L40S with 12–16+ vCPUs):
+Launch an Ubuntu **Deep Learning OSS Nvidia Driver AMI (PyTorch)** on **`g6e.8xlarge`** (32 vCPUs, 256 GB RAM, 1× L40S 48 GB) — or `g6e.4xlarge` with `MAX_PARALLEL=2`. Run inside `tmux` so SSH disconnects do not interrupt training:
 
 ```bash
-bash scripts/runpod_setup.sh
+tmux new -s vizdoom
+bash scripts/aws_setup.sh
+source .venv/bin/activate
+
+# 1) Run 1-seed pilot (all 4 runs in parallel, ~15-25 min)
 bash scripts/run_pilot.sh
-# After inspecting pilot curves:
+
+# Monitor live progress in another tmux pane:
+# tail -f logs/pilot_*.log
+
+# 2) After inspecting pilot results, run remaining seeds (auto-skips seed 0):
 bash scripts/run_full_sweep.sh
 ```
+
+Commit & push `results/` (and optionally `rsync` selected `checkpoints/` media strips/GIFs) back to your local machine before terminating the EC2 instance.
 
 ## Evaluation & Plotting
 

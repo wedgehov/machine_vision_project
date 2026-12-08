@@ -7,8 +7,9 @@ venv/
 .pytest_cache/
 *.egg-info/
 
-# Heavy RL artifacts (keep results/ CSV/JSON logs tracked in git)
+# Heavy RL artifacts & run logs (keep results/ CSV/JSON logs tracked in git)
 checkpoints/
+logs/
 *.pt
 *.pth
 *.mp4
