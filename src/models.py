@@ -28,7 +28,9 @@ def init_layer(layer: nn.Module, gain: float = np.sqrt(2.0), bias_const: float =
 class NatureCNN(nn.Module):
     """3-layer Nature DQN/PPO CNN matching the course VizDoom notebooks."""
 
-    def __init__(self, in_channels: int, img_size: int = 128, hidden_dim: int = 256) -> None:
+    def __init__(
+        self, in_channels: int, img_size: int = 128, hidden_dim: int = 256, use_fc: bool = True
+    ) -> None:
         super().__init__()
         self.conv = nn.Sequential(
             init_layer(nn.Conv2d(in_channels, 32, kernel_size=8, stride=4)),
@@ -41,15 +43,23 @@ class NatureCNN(nn.Module):
         )
         with torch.no_grad():
             n_features = self.conv(torch.zeros(1, in_channels, img_size, img_size)).shape[1]
-        self.fc = nn.Sequential(
-            init_layer(nn.Linear(n_features, hidden_dim)),
-            nn.ReLU(),
-        )
+        self.n_conv_features = n_features
+        self.use_fc = use_fc
+        if use_fc:
+            self.fc = nn.Sequential(
+                init_layer(nn.Linear(n_features, hidden_dim)),
+                nn.ReLU(),
+            )
+            self.out_dim = hidden_dim
+        else:
+            # Raw flattened conv features (used when the LSTM sits directly on the CNN)
+            self.out_dim = n_features
         self.hidden_dim = hidden_dim
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = x.float() / 255.0
-        return self.fc(self.conv(x))
+        h = self.conv(x)
+        return self.fc(h) if self.use_fc else h
 
 
 class StackActorCritic(nn.Module):
@@ -90,7 +100,13 @@ class StackActorCritic(nn.Module):
 
 
 class LstmActorCritic(nn.Module):
-    """Recurrent Actor-Critic operating on single RGB frames (3 channels) + LSTM."""
+    """Recurrent Actor-Critic operating on single RGB frames (3 channels) + LSTM.
+
+    ``lstm_layout`` selects where the fully connected layer sits:
+    - ``"pre_fc"``  (default): CNN -> FC + ReLU -> LSTM -> linear heads (CleanRL layout)
+    - ``"post_fc"``: CNN -> LSTM -> FC + ReLU -> linear heads (LSTM directly on conv
+      features, as in DRQN, followed by a fully connected layer)
+    """
 
     is_recurrent: bool = True
 
@@ -102,11 +118,17 @@ class LstmActorCritic(nn.Module):
         hidden_dim: int = 256,
         lstm_hidden_size: int = 256,
         forget_bias: float = 1.0,
+        lstm_layout: str = "pre_fc",
     ) -> None:
         super().__init__()
-        self.encoder = NatureCNN(in_channels, img_size=img_size, hidden_dim=hidden_dim)
+        if lstm_layout not in ("pre_fc", "post_fc"):
+            raise ValueError(f"Unknown lstm_layout '{lstm_layout}'. Expected 'pre_fc' or 'post_fc'.")
+        self.lstm_layout = lstm_layout
+        self.encoder = NatureCNN(
+            in_channels, img_size=img_size, hidden_dim=hidden_dim, use_fc=(lstm_layout == "pre_fc")
+        )
         self.lstm_hidden_size = lstm_hidden_size
-        self.lstm = nn.LSTM(hidden_dim, lstm_hidden_size)
+        self.lstm = nn.LSTM(self.encoder.out_dim, lstm_hidden_size)
 
         # CleanRL orthogonal LSTM initialization + positive forget-gate bias
         for name, param in self.lstm.named_parameters():
@@ -118,8 +140,18 @@ class LstmActorCritic(nn.Module):
             elif "weight" in name:
                 nn.init.orthogonal_(param, gain=1.0)
 
-        self.actor = init_layer(nn.Linear(lstm_hidden_size, n_actions), gain=0.01)
-        self.critic = init_layer(nn.Linear(lstm_hidden_size, 1), gain=1.0)
+        if lstm_layout == "post_fc":
+            self.post_fc: nn.Module = nn.Sequential(
+                init_layer(nn.Linear(lstm_hidden_size, hidden_dim)),
+                nn.ReLU(),
+            )
+            head_dim = hidden_dim
+        else:
+            self.post_fc = nn.Identity()
+            head_dim = lstm_hidden_size
+
+        self.actor = init_layer(nn.Linear(head_dim, n_actions), gain=0.01)
+        self.critic = init_layer(nn.Linear(head_dim, 1), gain=1.0)
 
     def init_state(self, batch_size: int, device: torch.device) -> LSTMState:
         h = torch.zeros(1, batch_size, self.lstm_hidden_size, device=device)
@@ -157,7 +189,7 @@ class LstmActorCritic(nn.Module):
         """Single rollout step for batched envs: x is (B, C, H, W), done is (B,)."""
         feat = self.encoder(x).unsqueeze(0)  # (1, B, D)
         out, next_state = self._run_lstm_sequence(feat, state, done.unsqueeze(0))
-        out = out.squeeze(0)  # (B, H)
+        out = self.post_fc(out.squeeze(0))  # (B, H)
         return self.actor(out), self.critic(out).squeeze(-1), next_state
 
     def act(
@@ -184,6 +216,7 @@ class LstmActorCritic(nn.Module):
         flat_obs = obs_seq.reshape(seq_len * batch_size, *obs_seq.shape[2:])
         features = self.encoder(flat_obs).reshape(seq_len, batch_size, -1)
         lstm_out, _ = self._run_lstm_sequence(features, init_state, done_seq)
+        lstm_out = self.post_fc(lstm_out)
         logits = self.actor(lstm_out)
         values = self.critic(lstm_out).squeeze(-1)
         dist = Categorical(logits=logits)
@@ -198,6 +231,7 @@ def build_agent(
     hidden_dim: int = 256,
     lstm_hidden_size: int = 256,
     forget_bias: float = 1.0,
+    lstm_layout: str = "pre_fc",
 ) -> StackActorCritic | LstmActorCritic:
     if agent_type == "stack4":
         return StackActorCritic(
@@ -214,6 +248,7 @@ def build_agent(
             hidden_dim=hidden_dim,
             lstm_hidden_size=lstm_hidden_size,
             forget_bias=forget_bias,
+            lstm_layout=lstm_layout,
         )
     raise ValueError(f"Unknown agent_type '{agent_type}'. Expected 'stack4' or 'lstm'.")
 

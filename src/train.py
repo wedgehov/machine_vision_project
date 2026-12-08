@@ -37,6 +37,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--hidden-dim", type=int, default=256)
     p.add_argument("--lstm-hidden-size", type=int, default=256)
     p.add_argument("--forget-bias", type=float, default=1.0)
+    p.add_argument("--lstm-layout", type=str, default="pre_fc", choices=["pre_fc", "post_fc"],
+                   help="pre_fc: CNN->FC->LSTM->heads (default); post_fc: CNN->LSTM->FC->heads")
     p.add_argument("--frame-skip", type=int, default=None)
     p.add_argument("--reward-scale", type=float, default=None)
     p.add_argument("--flicker-prob", type=float, default=0.0)
@@ -76,6 +78,7 @@ def main() -> None:
         hidden_dim=args.hidden_dim,
         lstm_hidden_size=args.lstm_hidden_size,
         forget_bias=args.forget_bias,
+        lstm_layout=args.lstm_layout,
         frame_skip=args.frame_skip,
         reward_scale=args.reward_scale,
         flicker_prob=args.flicker_prob,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import torch
 
 from src.models import LstmActorCritic, StackActorCritic, parameter_breakdown
@@ -50,11 +51,14 @@ def test_lstm_done_resets_hidden_state() -> None:
     assert not torch.allclose(logits_noisy[1], logits_zero[1], atol=1e-4)
 
 
-def test_rollout_matches_chunked_evaluate_sequence() -> None:
+@pytest.mark.parametrize("lstm_layout", ["pre_fc", "post_fc"])
+def test_rollout_matches_chunked_evaluate_sequence(lstm_layout: str) -> None:
     """Chunked BPTT evaluation must exactly reproduce step-by-step rollout outputs."""
     torch.manual_seed(7)
     horizon, seq_len, n_actors = 16, 4, 3
-    agent = LstmActorCritic(in_channels=3, n_actions=4, img_size=64, hidden_dim=32, lstm_hidden_size=32)
+    agent = LstmActorCritic(
+        in_channels=3, n_actions=4, img_size=64, hidden_dim=32, lstm_hidden_size=32, lstm_layout=lstm_layout
+    )
     agent.eval()
 
     obs_buf = torch.randint(0, 256, (horizon, n_actors, 3, 64, 64), dtype=torch.uint8)

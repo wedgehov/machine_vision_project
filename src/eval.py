@@ -75,6 +75,7 @@ def evaluate_checkpoint(
         hidden_dim=cfg["hidden_dim"],
         lstm_hidden_size=cfg.get("lstm_hidden_size", 256),
         forget_bias=cfg.get("forget_bias", 1.0),
+        lstm_layout=cfg.get("lstm_layout", "pre_fc"),
     ).to(device)
     agent.load_state_dict(ckpt["model_state_dict"])
     agent.eval()

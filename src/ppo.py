@@ -53,6 +53,7 @@ class PPOConfig:
     hidden_dim: int = 256
     lstm_hidden_size: int = 256
     forget_bias: float = 1.0
+    lstm_layout: str = "pre_fc"  # "pre_fc": CNN->FC->LSTM, "post_fc": CNN->LSTM->FC
     frame_skip: Optional[int] = None
     reward_scale: Optional[float] = None
     flicker_prob: float = 0.0
@@ -200,6 +201,7 @@ def train_ppo(cfg: PPOConfig) -> Dict[str, Any]:
             hidden_dim=cfg.hidden_dim,
             lstm_hidden_size=cfg.lstm_hidden_size,
             forget_bias=cfg.forget_bias,
+            lstm_layout=cfg.lstm_layout,
         ).to(device)
         optimizer = optim.Adam(agent.parameters(), lr=cfg.lr, eps=1e-5)
 
