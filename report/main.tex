@@ -1,14 +1,19 @@
 \documentclass[conference]{IEEEtran}
-\usepackage[utf8]{inputenc}    % for UTF-8 encoding
+\usepackage{iftex}
+\ifTUTeX % XeTeX/LuaTeX (e.g. tectonic): use a Times clone so the layout matches IEEEtran
+    \usepackage{fontspec}
+    \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\else
+    \usepackage[utf8]{inputenc}
+    \usepackage[T1]{fontenc}
+\fi
 \usepackage{amsmath, amssymb}  % for math symbols and equations
 \usepackage{graphicx}          % for including graphics
 \usepackage{cite}              % for managing citations
 \usepackage{url}               % for handling URLs
 \usepackage{fancyhdr}  % Package for customizing headers and footers
-\usepackage{lipsum}    % Package for generating random text
-\usepackage{smartdiagram} % Use Circular Diagram for illustration purposes
 \usepackage{xcolor} % For colored Text
-\usepackage{tikz} % For producing vector graphics images
+\usepackage{booktabs} % For nicer tables
 
 % Template inspired by IEEEtran
 % Written by Puneet Sharma (UiT The Arctic University of Norway)
@@ -23,14 +28,15 @@
     \renewcommand{\footrulewidth}{1pt} % No footer rule
 }
 
-
 \pagestyle{plain}
 
+% Placeholder marker for text that depends on the experiment results
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-\title{Machine Vision Project Report Title}
+\title{Memory or Frame Stacking? Recurrent versus Frame-Stacked PPO Agents for Vision-Based Control in ViZDoom}
 
 \author{
-    \IEEEauthorblockN{Candidate no 11, 23, and 71}    
+    \IEEEauthorblockN{Candidate no. \todo{WiseFlow candidate number}}
 }
 
 \begin{document}
@@ -38,109 +44,163 @@
 \maketitle
 
 \begin{abstract}
-    This is the abstract of the report. Our objective in this report is to ... In this report, we tried N experiments with different parameters to evaluate the XYZ model for the task of classifying DEF. Our results indicate for experiment 1, ABC performs better than DEF by 5 percent, we explain these results in more detail in the discussion section. 
-    \\
-    \color{red}
-    \textbf{This document is compiled based on the commonly asked questions from the students, hence, it is important to read through the entirety of this document carefully.}
-    \color{black}
-   
-   
+    Deep reinforcement learning agents that act from raw pixels must infer the state of the world from what they see. The most common way to give a convolutional policy a sense of motion is to stack the last few frames, but such a fixed window cannot remember anything older than a fraction of a second. In this report we compare two otherwise identical Proximal Policy Optimization (PPO) agents in the 3D first-person environment ViZDoom: a convolutional network that receives the last four RGB frames (\emph{Stack4}), and a convolutional network that receives a single frame and integrates information over time with an LSTM (\emph{LSTM}). Both agents are evaluated in a reactive combat scenario (\texttt{deadly\_corridor}) and in a maze navigation scenario with partial observability (\texttt{my\_way\_home}), with three random seeds per condition (12 training runs of 2M steps each). \todo{One to two sentences with the main quantitative result, e.g.\ success rates and returns for each agent and scenario.}
 \end{abstract}
 
 \begin{IEEEkeywords}
-    Deep Learning, supervised learning, SGD
+    Deep reinforcement learning, PPO, recurrent neural networks, LSTM, partial observability, ViZDoom, convolutional neural networks
 \end{IEEEkeywords}
 
 
-
 \section{Introduction}
-This is the introduction section. In the introduction, we briefly discuss the objective of the report and the overall importance of working towards the objective.
-Also, here is how we cite a webpage~\cite{webpage_example}.
-Here is how we cite a classic book that was published in 2006~\cite{Gonzalez2006}.
-And here is how we cite a book that is under publication or under review~\cite{scardapane2024book}. We would notice in the References section of this report that for most classic and standard books e.g.~\cite{Gonzalez2006}  there is a publisher name, publication date, edition, and year, and if a book e.g,~\cite{scardapane2024book} is under review or publication then it would be lacking these details.
+Learning to act directly from images is one of the central problems where machine vision and reinforcement learning (RL) meet. Since the Deep Q-Network (DQN) learned to play Atari games from pixels~\cite{mnih2013playing, mnih2015human}, convolutional neural networks (CNNs) have become the standard way of turning raw frames into a representation that an RL agent can act on. A single image is, however, rarely a complete description of the situation: it does not show in which direction an enemy is moving, and in a first-person 3D environment it does not show what is behind the agent or which rooms it has already visited. The agent is therefore acting in a \emph{partially observable} environment~\cite{kaelbling1998planning}.
 
-\section{Bullet Points Example}
+The standard engineering answer, introduced with DQN, is \emph{frame stacking}: the network input is the concatenation of the last $k=4$ frames, which is enough to recover velocities and short-term motion~\cite{mnih2015human}. A frame stack is a fixed, short memory. An alternative is to give the agent a learned memory, for example by placing a Long Short-Term Memory (LSTM) layer~\cite{hochreiter1997long} after the CNN, so that the agent can integrate an arbitrary long history into its hidden state~\cite{hausknecht2015deep, mnih2016asynchronous}. Recurrent agents are, however, more complicated to train: the hidden state must be stored and reset correctly at episode boundaries, and the gradient must be propagated through time over sequences of experience~\cite{huang2022cleanrl}.
 
-Some important points to consider:
+ViZDoom~\cite{kempka2016vizdoom} is a research platform based on the first-person shooter Doom that is well suited for studying this trade-off, since its scenarios range from purely reactive combat to navigation in mazes where the goal is out of sight. In this project we train two otherwise identical PPO~\cite{schulman2017proximal} agents that differ only in how they represent time, and we address the following research questions:
 
 \begin{itemize}
-    \item The maximum length of the report including references is 10 pages.
-    \item The report should be delivered as a PDF.
-    \item I have written the majority of the text of this example report in \textit{main.tex} file, other options are also OK. 
-    \item Use the candidate number provided by WiseFlow.
-    \item If you would like to share your GitHub code in the report, it is possible to anonymize it using \url{https://anonymous.4open.science/}
-    \item For citing (referencing) research papers, technical reports, and webpages properly we can use a .bib file that can be edited. For example, I have used references.bib file in this project, See the examples in this project.
-    \item It is important that the references be valid resources such as research articles, books, academic websites, and \textbf{not random blogs}.
-    \item All figures used in the example report are placed under a folder called figures in the project.
-    \item Just because I have itemized or used bullet points in the text does not mean that all text should be written in this way. Hence, use bullet points (or item) when necessary.
-    \item It is fine to cite (refer) to the same article or book multiple times in a report.
+    \item \textbf{RQ1:} In a reactive scenario where the current view contains most of the relevant information (\texttt{deadly\_corridor}), does replacing a 4-frame stack with a single frame and an LSTM change the final performance or the sample efficiency of a PPO agent?
+    \item \textbf{RQ2:} In a navigation scenario with strong partial observability (\texttt{my\_way\_home}), does the LSTM agent reach the goal more often and more efficiently than the frame-stacked agent?
 \end{itemize}
 
-\subsection{Specific Concept or Topic}
+Our hypothesis is that the two agents perform similarly in \texttt{deadly\_corridor} (RQ1), while the LSTM agent has an advantage in \texttt{my\_way\_home} (RQ2), where remembering where the agent has already been is useful.
 
-We use subsections where it is necessary to structure the text.
-\begin{figure}[h]
+The remainder of the report is organised as follows. Section~\ref{sec:theory} introduces the theory behind PPO and the two agent architectures, Section~\ref{sec:data} describes the environments, and Section~\ref{sec:method} describes the experimental setup. Results are presented in Section~\ref{sec:results} and discussed in Section~\ref{sec:discussion}, before Section~\ref{sec:conclusion} concludes.
+
+
+\section{Theory}\label{sec:theory}
+
+\subsection{Reinforcement learning and partial observability}
+In RL an agent interacts with an environment over discrete time steps. At each step $t$ it is in state $s_t$, takes an action $a_t$ sampled from its policy $\pi_\theta(a_t \mid \cdot)$, receives a reward $r_t$, and moves to the next state $s_{t+1}$. The goal is to find the policy that maximises the expected discounted return $G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$, where $\gamma \in [0,1)$ is the discount factor~\cite{sutton2018reinforcement}. The state-value function $V^\pi(s) = \mathbb{E}_\pi[G_t \mid s_t = s]$ gives the expected return from a state when following $\pi$.
+
+This formulation assumes a Markov decision process (MDP), where the state $s_t$ is fully observed. In a partially observable MDP (POMDP) the agent instead receives an observation $o_t$ that depends on, but does not fully reveal, the underlying state~\cite{kaelbling1998planning}. The optimal policy then in general depends on the whole history $h_t = (o_1, a_1, \dots, a_{t-1}, o_t)$, which can be summarised in a \emph{belief}, i.e.\ a probability distribution over the hidden states. A first-person camera image is a typical example of a partial observation: the agent sees only what is in front of it, and a single frame does not contain the velocity of moving objects.
+
+A practical agent cannot condition on the full history, so it has to compress it into a fixed-size input. The two approaches compared in this report are two different compressions:
+\begin{itemize}
+    \item \textbf{Frame stacking} approximates the history by the last $k$ observations, $\pi_\theta(a_t \mid o_{t-k+1}, \dots, o_t)$. This is enough to estimate velocities, but any information older than $k$ steps is lost.
+    \item \textbf{A recurrent network} keeps a hidden state $b_t = f_\theta(b_{t-1}, o_t)$ that is updated at every step and acts as a learned approximation of the belief, $\pi_\theta(a_t \mid b_t)$. In principle it can retain information over the whole episode.
+\end{itemize}
+
+\subsection{Convolutional feature extraction}
+Both agents use the same three-layer CNN, the so-called Nature CNN from DQN~\cite{mnih2015human}, to extract features from the image. Each convolutional layer applies learned filters with a given kernel size and stride, followed by a ReLU nonlinearity, so that the spatial resolution is reduced while the number of feature channels increases. For an input of size $W\times W$, a kernel of size $K$ and a stride $S$ without padding, the output has spatial size $\lfloor (W-K)/S \rfloor + 1$. With a $128\times128$ input the three layers ($8\times8$ stride 4, $4\times4$ stride 2, and $3\times3$ stride 1) give feature maps of size $31\times31\times32$, $14\times14\times64$ and $12\times12\times64$. The final map is flattened and projected to a 256-dimensional feature vector by a fully connected layer.
+
+For the frame-stacked agent the four RGB frames are concatenated along the channel dimension, so the first convolutional layer receives $4\times3=12$ input channels and must learn motion from the differences between them. The recurrent agent receives only the current frame (3 channels).
+
+\subsection{Long Short-Term Memory}
+A plain recurrent neural network has difficulties learning long-term dependencies because gradients that are propagated through many time steps tend to vanish or explode. The LSTM~\cite{hochreiter1997long} addresses this with a separate cell state $c_t$ and multiplicative gates that control what is written to, kept in, and read from the cell:
+\begin{align}
+    i_t &= \sigma(W_i x_t + U_i h_{t-1} + b_i), \\
+    f_t &= \sigma(W_f x_t + U_f h_{t-1} + b_f), \\
+    o_t &= \sigma(W_o x_t + U_o h_{t-1} + b_o), \\
+    \tilde{c}_t &= \tanh(W_c x_t + U_c h_{t-1} + b_c), \\
+    c_t &= f_t \odot c_{t-1} + i_t \odot \tilde{c}_t, \\
+    h_t &= o_t \odot \tanh(c_t),
+\end{align}
+where $x_t$ is the CNN feature vector, $\sigma$ is the logistic sigmoid and $\odot$ denotes element-wise multiplication. Because the cell is updated additively, the gradient can flow over many steps as long as the forget gate $f_t$ is close to one. Initialising the forget-gate bias $b_f$ to a positive value (here $+1$) is a well-known trick that makes the network remember by default at the start of training~\cite{gers2000learning, jozefowicz2015empirical}.
+
+\subsection{Proximal Policy Optimization}
+PPO~\cite{schulman2017proximal} is an on-policy actor-critic method. The agent collects a batch of experience with its current policy, and then performs several epochs of minibatch gradient updates on that batch. To avoid destructively large policy updates, PPO maximises a clipped surrogate objective
+\begin{equation}
+    L^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[\min\!\big(\rho_t(\theta)\hat{A}_t,\; \text{clip}(\rho_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\big)\right],
+\end{equation}
+where $\rho_t(\theta) = \pi_\theta(a_t\mid\cdot)/\pi_{\theta_\text{old}}(a_t\mid\cdot)$ is the probability ratio between the new and the old policy, $\hat{A}_t$ is an estimate of the advantage, and $\epsilon$ is the clipping range. The clipping removes the incentive to move the ratio outside $[1-\epsilon, 1+\epsilon]$, which gives some of the stability of trust-region methods with a simple first-order optimiser. The actor (policy) and the critic (value function $V_\theta$) share the feature extractor, and the full loss that is minimised is
+\begin{equation}
+    L(\theta) = -L^{\text{CLIP}}(\theta) + c_v\,\mathbb{E}_t\!\left[(V_\theta(s_t) - \hat{R}_t)^2\right] - c_e\,\mathbb{E}_t\!\left[\mathcal{H}[\pi_\theta(\cdot\mid s_t)]\right],
+\end{equation}
+where $\hat{R}_t$ is the return target, $\mathcal{H}$ is the policy entropy that encourages exploration, and $c_v$ and $c_e$ are weighting coefficients.
+
+The advantages are computed with Generalized Advantage Estimation (GAE)~\cite{schulman2016high}:
+\begin{align}
+    \delta_t &= r_t + \gamma (1-d_{t+1}) V(s_{t+1}) - V(s_t), \\
+    \hat{A}_t &= \sum_{l=0}^{T-t-1} (\gamma\lambda)^l \Big(\prod_{j=1}^{l}(1-d_{t+j})\Big)\,\delta_{t+l},
+\end{align}
+where $d_{t+1}=1$ if the episode ended after step $t$, and $\lambda \in [0,1]$ trades off bias against variance. The return target is $\hat{R}_t = \hat{A}_t + V(s_t)$, and the value of the last observation in the batch is used to bootstrap the return of episodes that are not yet finished.
+
+\subsection{Recurrent PPO}
+For the frame-stacked agent every transition in the batch is an independent sample, and minibatches can be drawn by randomly shuffling the transitions. This is not possible for the recurrent agent, since the output at step $t$ depends on the hidden state, which depends on all earlier observations. We follow the approach used in CleanRL~\cite{huang2022cleanrl, huang2022details}: the rollout of each environment is split into contiguous sequences of length $L$, and the hidden state $(h, c)$ at the start of each sequence is stored during the rollout. During the update, minibatches consist of whole sequences, and the LSTM is unrolled from the stored hidden state over the sequence, so the gradient is propagated through time within the sequence (truncated backpropagation through time). Whenever an episode ends inside a sequence, the hidden state is reset to zero before the first observation of the new episode, both during the rollout and during the update, so that no information leaks between episodes.
+
+
+\section{Data: The ViZDoom Environments}\label{sec:data}
+Unlike supervised learning, RL has no fixed data set: the data is generated by the agent's own interaction with the environment. We use ViZDoom 1.3~\cite{kempka2016vizdoom, wydmuch2019vizdoom}, which renders the game in software at $320\times240$ pixels. We use RGB observations, which are resized with bilinear interpolation to $128\times128$ before they are given to the network. Example frames are shown in Fig.~\ref{fig:scenarios}. We use two of the standard ViZDoom scenarios, chosen to represent the two ends of the observability spectrum.
+
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.45\textwidth]{figures/Deep_Learning.jpg}
-    \caption{An example JPG image that should be cited and discussed in the text.  Original source~\cite{schulz2012}}
-    \label{fig:example_image}
+    \includegraphics[width=0.45\textwidth]{figures/scenarios.png}
+    \caption{Example observations from the two scenarios. Top: raw $320\times240$ frames rendered by ViZDoom. Bottom: the $128\times128$ RGB input given to the networks.}
+    \label{fig:scenarios}
 \end{figure}
 
-It is important to refer to the Figure in the text. For example, Figure~\ref{fig:example_image} shows an example of the difference between supervised and unsupervised learning aspects of a deep learning model.
+\textbf{\texttt{deadly\_corridor}} (reactive). The agent starts at one end of a corridor and must reach a vest at the other end while six enemies on both sides fire at it. The scenario is run at the highest difficulty (skill 5). The built-in reward is the change in distance to the vest, with a penalty of $-100$ for dying. Because this sparse signal is hard to learn from at skill 5, we use the same reward shaping as the PPO example from the course~\cite{sharma2026ppovizdoom}: $+2$ per point of damage dealt, $-1$ per point of health lost, $+200$ per kill and an additional $-100$ when the agent dies. Rewards are scaled by $0.01$ before training. The agent chooses between 12 discrete combinations of the 7 available buttons (e.g.\ \emph{forward}, \emph{turn left + shoot}, \emph{strafe right + shoot}). An action is repeated for 2 game tics (frame skip 2), and an episode lasts at most 2100 tics. Most of the information needed to act is visible in the current view: where the enemies are and whether they are firing.
 
-\section{Theory}
-In this section, we explain the theory behind the deep learning model and the hyperparameters used. In the theory section, we can also write about the methods or metrics used for evaluating the performance of the deep learning models.
+\textbf{\texttt{my\_way\_home}} (partially observable). The agent is spawned in a random room of a maze of corridors and rooms, and must find a vest that is placed in a fixed room. The vest is usually not visible from the starting position, so the agent has to explore, and it benefits from remembering which parts of the maze it has already visited. The reward is $+1$ for reaching the vest and $-0.0001$ per tic otherwise, and no reward shaping is used. The agent has 5 actions (turn left, turn right, move forward, move left and move right) and a frame skip of 4. An episode times out after 2100 tics, i.e.\ 525 agent steps, which gives a return of about $-0.21$ if the vest is never found. An episode is counted as a success if the vest is reached.
 
-\subsection{Data}
+
+\section{Methodology}\label{sec:method}
+
+\subsection{Agents}
+The two agents are designed to be as similar as possible, so that the comparison isolates the way temporal information is represented:
 \begin{itemize}
-    \item We can discuss briefly the data used for our experiments here. Show a few images if necessary.
+    \item \textbf{Stack4}: the Nature CNN receives the last 4 RGB frames ($12\times128\times128$), followed by a 256-unit fully connected layer and linear actor and critic heads (about 2.46M parameters).
+    \item \textbf{LSTM}: the same CNN and fully connected layer receive only the current frame ($3\times128\times128$), followed by an LSTM with 256 hidden units and the same actor and critic heads (about 2.97M parameters).
 \end{itemize}
+Both agents use orthogonal weight initialisation with gain $\sqrt{2}$ for the hidden layers, $0.01$ for the actor head and $1$ for the critic head, as recommended in~\cite{huang2022details}. The LSTM weights are initialised orthogonally and the forget-gate bias is set to $+1$. Pixel values are scaled to $[0,1]$. Note that the LSTM agent has about 20\% more parameters, while the Stack4 agent receives four times more input channels; we return to this point in the discussion.
 
-\section{Methodology}
-This section explains the methodology.
-The experiment design i.e., the choice of models used for our experiments, the number of experiments performed with one or multiple deep learning models, and their details such as hyperparameters used. 
+\subsection{Training}
+Both agents are trained with the same PPO implementation, written in PyTorch following the single-file CleanRL style~\cite{huang2022cleanrl} and the PPO example from the course~\cite{sharma2026ppovizdoom}. The only difference between the agents in the training loop is how minibatches are formed: random transitions for Stack4, and contiguous sequences of $L=64$ steps with stored initial hidden states for LSTM. In both cases a minibatch contains 512 transitions, so the two agents perform the same number of gradient steps on the same amount of data. The hyperparameters are listed in Table~\ref{tab:hyper}. They are shared by all runs and were not tuned separately for each agent.
 
-
-
-\section{Results}
-This section presents the results.
-
-\begin{itemize}
-    \item It is natural to show how the different models perform better or worse compared to one another or a standard method.
-    \item For example, relevant figures and graphs related to the training, validation, and evaluation. Figures should follow with text describing how loss or accuracy is changing over each epoch or iteration.
-    \item We can plot the loss and accuracy here and write a bit about the trends that we observe in the data.
-    \item In addition, we can also show a few example images for the case when the model or models performed accurately and a few example images when the model or models performed poorly.
-
-
-\end{itemize}
-
-\begin{figure}[h]
+\begin{table}[t]
     \centering
-    \includegraphics[width=0.45\textwidth]{figures/example_data_plot.png}
-    \caption{An example PNG image that shows the results. It is important to have labels on both axes or legends that denote the different data in the plot. Original source~\cite{data_plot_example}}
-    \label{fig:example_data}
-\end{figure}
+    \caption{PPO hyperparameters shared by all runs.}
+    \label{tab:hyper}
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        Hyperparameter & Value \\
+        \midrule
+        Parallel environments & 32 \\
+        Rollout length per environment & 256 steps \\
+        Batch size per update & $32 \times 256 = 8192$ \\
+        Minibatch size & 512 \\
+        Epochs per update & 4 \\
+        LSTM sequence length $L$ & 64 \\
+        Optimiser & Adam ($\epsilon = 10^{-5}$) \\
+        Learning rate & $2.5\cdot10^{-4}$, linearly annealed to 30\% \\
+        Discount $\gamma$ & 0.99 \\
+        GAE $\lambda$ & 0.95 \\
+        Clip range $\epsilon$ & 0.2 \\
+        Value coefficient $c_v$ & 0.5 \\
+        Entropy coefficient $c_e$ & $0.02 \rightarrow 0.005$ (first 500k steps) \\
+        Gradient norm clipping & 0.5 \\
+        Advantage normalisation & per minibatch \\
+        Training steps per run & $2\cdot10^6$ agent steps \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
-We refer to the data in the text here~\ref{fig:example_data} i.e., by using the label text written the figure, the different figures must have different labels. Otherwise, it would generate errors in the latex compiler.
+The correctness of the recurrent implementation was verified with unit tests before the experiments. The tests check that the hidden state is reset at episode boundaries, that unrolling the LSTM over a stored sequence gives the same outputs as stepping through it during the rollout, and that GAE does not bootstrap across terminal states.
 
-\section{Discussion}
+\subsection{Experiments}
+We run a full factorial design of 2 scenarios $\times$ 2 agents $\times$ 3 random seeds, i.e.\ 12 training runs of $2\cdot10^6$ agent steps each. The seed controls the network initialisation, the action sampling and the environments. During training we log the mean return, episode length and success rate over the last 100 completed episodes, together with the PPO diagnostics (value loss, policy entropy, approximate KL divergence and clip fraction).
 
+After training, the final policy of each run is evaluated over 30 episodes with a separate evaluation seed. Actions are sampled from the stochastic policy, as during training. We report the mean and standard deviation over the three seeds of the following metrics: mean episode return, success rate, and episode length (in \texttt{my\_way\_home} a shorter episode means that the vest was found faster). For \texttt{deadly\_corridor} we also report the distance travelled along the corridor and the number of kills. For seed 0 of each condition we also save the best and the worst evaluation episode as image sequences, for a qualitative analysis of the behaviour.
 
-\begin{itemize}
-    \item In addition to the positive results, feel free to discuss negative results and possible reasons behind the negative results.
-    \item Justification of important choices can be made here, and often this can be linked to results. 
-    \item Here we discuss the details of the results for example, why one model with certain hyperparameters is better than another model with same or different hyperparameters.
-    \item If any interesting discoveries have been made during the experiments, these should be mentioned here even if they are not important for the project.
-    \item Conclusion should not be a copy of the discussion.
-\end{itemize}
-\section{Conclusion}
-This section concludes the report. 
-In conclusion, we conclude based on our experiments and results.
+\subsection{Compute}
+The environments are rendered on the CPU, so training is limited mainly by the number of CPU cores rather than by the GPU. The 12 runs were executed on four cloud GPU instances (RTX 5090, RTX 4090, RTX 3090 and L40S, each with 16--32 virtual CPUs), with the three seeds of one condition running in parallel on each instance. \todo{Wall-clock time per run and in total, from the logs.} The code is available at \url{https://github.com/wedgehov/machine_vision_project}. \todo{Replace with an anonymised link from \url{https://anonymous.4open.science/} if required.}
 
 
-\color{black}
+\section{Results}\label{sec:results}
+\todo{Learning curves for both scenarios (figures generated by \texttt{python -m src.plot}), a table with the evaluation metrics (mean $\pm$ std over 3 seeds), and example frames from the best and worst evaluation episodes.}
+
+
+\section{Discussion}\label{sec:discussion}
+\todo{Answer RQ1 and RQ2 based on the results. Discuss: the confounders (the LSTM agent has more parameters, Stack4 receives more input channels), the limited number of seeds and training steps, the effect of the reward shaping in \texttt{deadly\_corridor}, and what the qualitative episodes show about the behaviour of each agent.}
+
+
+\section{Conclusion}\label{sec:conclusion}
+\todo{Short summary of the answers to RQ1 and RQ2 and possible future work, e.g.\ longer training, more seeds, or scenarios with even stronger partial observability.}
+
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
-
 
 \end{document}
